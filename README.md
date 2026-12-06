@@ -1,14 +1,54 @@
-# Basic Orange Purse
+# 🍊 Basic Orange Purse
 
-Basic Orange Purse v0.2.0 is a browser-based **Testnet4-only** prototype for
-Phase 1 Bitcoin quantum resilience. It keeps one signing root locally and
-uses today's native SegWit. Create a purse, reserve an address for each
-payment, review which keys a spend will expose, and recover from an encrypted
-file.
+**A quantum-resilient Bitcoin purse design for Testnet4.**
 
-## Run locally
+Phase 1 puts the Purse Lab research into a browser wallet you can try today.
+It keeps one signing root on your device and uses native SegWit to conceal
+fresh public keys while funds are held. When you spend, the purse shows which
+keys will become public and tries to move every coin they control together.
 
-With Node.js 24 and pnpm 11.25.0 installed:
+**v0.2.0 · Phase 1 · Local 1-of-1 · Testnet4 only**
+
+[Run the purse](#run-the-purse) ·
+[Try the Testnet4 demo](docs/phase-1.md#live-testnet4-demonstration) ·
+[Read the security model](docs/security-model.md) ·
+[Explore Purse Lab](https://mullojo.github.io/orange-purse/publications/)
+
+## The two-deposit test
+
+Suppose two payments arrive at the same address. Spending either one reveals
+the public key that controls both. If you spend only the first coin, the
+second stays behind under that now-public key.
+
+Basic Orange Purse groups those coins by signing key. Its review shows both
+inputs and the one key they will reveal. Unused value goes to a fresh change
+key. If someone later pays the old address, the purse still finds the funds
+and counts them under **Exposed or retired keys**.
+
+## Phase 1 resilience features
+
+| Feature | What it does |
+| --- | --- |
+| **Public-key concealment at rest** | Fresh BIP84 native SegWit outputs publish a public-key hash. The full public key appears in the spending witness. |
+| **Fresh receive addresses** | Reserve each address durably before displaying it. Once the app sees activity on the displayed address, it stops offering it as the current payment request. |
+| **Fresh change on a separate branch** | Send leftover value to a new change key and save the reservation before signing. |
+| **Exposure-aware coin selection** | Prefer already-exposed eligible groups. Select all observed unspent outputs under each selected key, skip groups with pending coins, and recheck selected groups before signing. |
+| **Durable retirement** | Record retirement before signing and broadcasting, so a failed or uncertain broadcast does not reset the key's status. Keep watching retired addresses for late deposits. |
+| **Exposure you can see** | Show sats with *no known exposure*, sats under *exposed or retired keys*, and *unknown* when history is inconsistent or unavailable. Show the number of inputs, signing keys, and previously concealed keys before approval. |
+| **Local key custody** | Derive keys from one 256-bit random seed in the browser. Chain queries use addresses. Seeds and extended public keys stay local. |
+| **Passkey access and encrypted recovery** | Wrap the random vault key with WebAuthn PRF and HKDF-SHA512 for local access, or Argon2id for portable recovery. Encrypt vault contents with XChaCha20-Poly1305. Require a fresh passkey assertion for signing. |
+| **Restore and sweep** | Authenticate backups before saving, rediscover used addresses on both branches within explicit scan limits, and sweep recovered funds to a fresh purse without reissuing potentially used addresses. |
+| **Transaction and browser safeguards** | Validate Testnet4 destinations, verify previous transaction IDs and input scripts and amounts, and check the signed fee. Serve a local bundle from locked dependencies under a restrictive content security policy. |
+
+> **Phase 1 reduces long-lived public-key exposure.** A shared or broadcast
+> spend still reveals a classical signing key. The exposure view depends on
+> the Testnet4 service and cannot see off-chain disclosure. The purse remains
+> an experimental 1-of-1 wallet for test sats.
+
+## Run the purse
+
+Use Node.js 24, pnpm 11.25.0, and a browser and passkey provider that support
+WebAuthn PRF.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -17,31 +57,41 @@ pnpm run check
 python3 -m http.server 4173 --bind localhost
 ```
 
-Open [localhost:4173](http://localhost:4173). Use a WebAuthn PRF-capable browser
-and passkey provider. Use one tab per origin. The bundled app loads no remote
-JavaScript. It queries mempool.space for Testnet4 addresses, previous
-transactions, and broadcast, so that service can observe the queries.
+Open [localhost:4173](http://localhost:4173) and use one tab per origin.
+Use a separate browser profile to demonstrate recovery into an empty purse.
+Phase 1 uses a fresh database and backup format. Keep recovery files outside
+the served directory.
 
-This is a fresh prototype with a new vault format and storage database.
-v0.1.x backups belong to the earlier prototype. To demonstrate restore or
-create a second purse, use a separate browser profile and keep both profiles'
-backups available.
+## Demonstration and roadmap
 
-## See Phase 1 in action
+- **Verified locally** — A synthetic signed transaction drains two deposits
+  under one key, reveals that key in both witnesses, and sends change to a
+  fresh address. Automated tests also cover altered input amounts, pending
+  siblings, recovery sweeps, and backup authentication. The local browser
+  bundle builds and the setup screen loads.
+- **Live Testnet4 milestone** — Enroll a real PRF passkey, fund the same address
+  twice, verify the spend and change, send a late deposit, and recover from
+  an older backup. The [demo checklist](docs/phase-1.md#live-testnet4-demonstration)
+  describes the evidence to record. A funded end-to-end run is pending.
+- **Next research** — Evaluate a single-signature P2WSH profile and measure
+  script commitment, fee, and recovery tradeoffs. The broader Lab work
+  explores independent signers, Satellite monitoring, delayed recovery,
+  and post-quantum authorization on Orange Grid.
 
-The [Phase 1 design and demo](docs/phase-1.md) explains what to measure and
-walks through the same-address deposits, fresh change, late deposits, and
-encrypted recovery demonstration. See the [security model](docs/security-model.md),
-[security policy](SECURITY.md), and [contributing guide](CONTRIBUTING.md).
+The implementation draws on
+[Assess Bitcoin Resilience](https://mullojo.github.io/orange-purse/publications/posts/assess-bitcoin-resilience/),
+the [Quantum Ready Bitcoin Roadmap](https://mullojo.github.io/orange-purse/publications/posts/quantum-ready-bitcoin-roadmap/),
+and [Hybrid Post-Quantum Cryptography](https://mullojo.github.io/orange-purse/publications/posts/hybrid-post-quantum-cryptography/).
 
-## Human contribution
+## Human Value Blocks
 
-The [Human Value Blocks ledger](docs/HUMAN_VALUE_BLOCKS.md) records a provisional
-estimate of **10 VBs ≈ 10 human hours · $1,000 of contributed value**, prepared
-November 1, 2026, covering the original purse development and standalone open
-source preparation. Contributor review is pending. This is recognition of
-human effort and a voluntary gift-support baseline; gifts received are separate.
+- 🟨 Phase 1 wallet scope and design decisions — **1 VB**
+- 🟫 Testnet4 demonstration and milestone documentation direction — **1 VB**
 
-## License
+**Phase 1 adds 2 VBs / $200. The project total is 12 VBs ≈ 12 human hours /
+$1,200 of contributed value.** The estimate is provisional as of December 5,
+2026. It recognizes human contribution toward a voluntary gift-support
+baseline. [Human Value Blocks ledger](docs/HUMAN_VALUE_BLOCKS.md)
 
-[MIT](LICENSE). See [third-party dependencies](THIRD_PARTY.md).
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Third-party dependencies](THIRD_PARTY.md) · [MIT license](LICENSE)

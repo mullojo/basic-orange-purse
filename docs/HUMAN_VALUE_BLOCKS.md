@@ -15,19 +15,15 @@ Method: [Human Value Blocks guide](https://github.com/mullojo/background-removal
 The published guide was fetched and compared with its local copy during review.
 Cutout's allocations are examples only; none are transferred into this ledger.
 
-## Current record · prepared November 1, 2026
+## Current record · updated December 5, 2026
 
-**10 VBs ≈ 10 human hours · $1,000 of contributed human value.**
+**12 VBs ≈ 12 human hours · $1,200 of contributed human value.**
 
-**Status: provisional working estimate; Bob's review of the amounts is pending.**
-All work dates use America/Los_Angeles. Scope includes the purse-specific
-September 9–11 development and testing, the resulting v0.1.5 code with the
-reported usability follow-ups, and November 1's standalone open source
-preparation and publishing through initial commit `6512604`.
-
-This is the first allocation in this repository. Preparing this ledger,
-recovering chat history for this review, and learning the value-block method
-are not separately allocated. App version remains v0.1.5.
+The original November 1 baseline remains **10 VBs / $1,000**. The December 5
+Phase 1 Testnet4 milestone adds **2 VBs / $200**. Both allocations are
+provisional and await contributor review. Work dates use America/Los_Angeles.
+The original baseline covers the September development and November open source
+launch. The new entry covers the standalone v0.2.0 milestone and its presentation.
 
 ## September 9, 2026 · architecture and a practical starting scope
 
@@ -130,6 +126,31 @@ review is outside the allocated scope.
 
 **Provisional estimate; contributor review pending.**
 
+## December 5, 2026 · Phase 1 quantum resilience
+
+🟨 Phase 1 wallet scope and design decisions 🧭🍊 — **1 VB · $100**
+
+🟫 Testnet4 demonstration and milestone documentation direction 🧪📚 — **1 VB · $100**
+
+**December 5: 2 VBs ≈ 2 human hours · $200 of contributed value.**
+
+The first block covers Bob's direction to bring the Purse Lab research into
+a local 1-of-1 prototype, start with a clean vault format, and focus on
+Testnet4. The second covers Bob's direction for clearer wallet flows,
+observable resilience milestones, and the public README. Estimated about
+1–2 hours across these activities, rounded to 2 blocks. The scope estimate
+uses the decisions in this development chat and commit `7947457` as the
+milestone boundary. The commit establishes what shipped locally at that
+point and does not measure human time.
+
+The estimate covers Basic Orange Purse. The wider Lab publications, assistant
+runtime, and this ledger's preparation carry no separate allocation here.
+The work includes direction for the live demonstration. A funded Testnet4
+run and human passkey testing remain to be recorded. See the
+[Phase 1 design and demo](phase-1.md).
+
+**Provisional estimate. Contributor review pending.**
+
 ## Cumulative ledger
 
 | Period (America/Los_Angeles) | Contributor | Contribution | VBs | Human value | Status |
@@ -138,9 +159,10 @@ review is outside the allocated scope.
 | September 10, 2026 | Bob | Local purse, recovery, passkeys, single sending | 6 | $600 | Provisional; review pending |
 | September 11, 2026 | Bob | Batch milestone and usability follow-ups | 1 | $100 | Provisional; review pending |
 | November 1, 2026 | Bob | Standalone repository preparation and publishing | 1 | $100 | Provisional; review pending |
-| **Total through the scope above** | | | **10** | **$1,000** | **Prepared November 1, 2026; provisional** |
+| December 5, 2026 | Bob | Phase 1 design, Testnet4 demo and milestone documentation direction | 2 | $200 | Provisional; review pending |
+| **Total through Phase 1** | | | **12** | **$1,200** | **Updated December 5, 2026; provisional** |
 
-Period category rows and this table describe the same ten blocks. Do not add
+Period category rows and this table describe the same twelve blocks. Do not add
 them together. Repeating this review adds zero blocks without new unallocated
 work or an explicit adjustment. Preserve these period totals; record future
 revisions as dated signed adjustments with a reason and review status.
@@ -159,7 +181,7 @@ locate the records; private chat transcripts are not published with this ledger.
 | Orange Purse · sending continuation | `01a08f00-e802-7623-ba58-93d8526a994d`; September 10–11 | Single-send success report, batch request, fee discussion, versioning, screenshot feedback |
 | basic-orange-purse | `01a19a34-957d-7901-aebf-94ebb4431500`; November 1 through publishing | Standalone extraction, MIT decision, public-repository setup and reported publication |
 | Original Astro Git history | `85d73cc`, `06004d4`, `a0b2535`, `9c5a557`, `ef867d0` | Delivered milestones and chronology; these hashes belong to the original Astro repo, not this standalone repo |
-| Standalone Git history | `6512604` | Initial imported code and open source packaging |
+| Standalone Git history | `6512604`, `7947457` | Initial imported code, open source packaging, and the Phase 1 Testnet4 implementation |
 
 Confidence is higher in milestone chronology than exact human-hour estimates.
 No contemporaneous timesheets were found. These period totals use scope-based
@@ -179,7 +201,7 @@ Mainnet sending, or future hardening is counted as completed. These were
 plans or review topics. Existing prototype limitations remain documented in
 [the security policy](../SECURITY.md) and [security model](security-model.md).
 
-No prior Human Value Blocks ledger was found in this standalone repository.
+The November 1 ledger is the baseline for this update.
 Whether the same work has been allocated in an external Astro-wide ledger was
 not established. Any later Astro-wide accounting should cross-reference these
 purse allocations rather than add them again as new contribution.
