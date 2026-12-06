@@ -20,3 +20,6 @@ coverage/
 *.orange-purse.json
 /backups/
 /secrets/
+
+/dist/
+*.phase1-purse.json

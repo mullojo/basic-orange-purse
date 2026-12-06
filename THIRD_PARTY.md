@@ -1,20 +1,16 @@
-# Third-party dependencies and services
+# Third-party dependencies
 
-The app imports these packages at runtime from esm.sh:
+Runtime modules are installed from the package registry, locked by
+[pnpm-lock.yaml](pnpm-lock.yaml), and served as one local browser bundle.
 
-| Package | Direct version | Source |
-| --- | --- | --- |
-| tweetnacl | 1.0.3 | https://www.npmjs.com/package/tweetnacl/v/1.0.3 |
-| @scure/bip32 | 1.7.0 | https://www.npmjs.com/package/@scure/bip32/v/1.7.0 |
-| bitcoin-sdk-js | 1.0.1 | https://www.npmjs.com/package/bitcoin-sdk-js/v/1.0.1 |
-| bitcoinselect | 1.0.0 | https://www.npmjs.com/package/bitcoinselect/v/1.0.0 |
+| Package | Role |
+| --- | --- |
+| [@scure/bip32](https://github.com/paulmillr/scure-bip32) | Local BIP32 key derivation |
+| [@scure/btc-signer](https://github.com/paulmillr/scure-btc-signer) | Address validation, transaction parsing, and signing |
+| [@noble/ciphers](https://github.com/paulmillr/noble-ciphers) | XChaCha20-Poly1305 |
+| [@noble/hashes](https://github.com/paulmillr/noble-hashes) | Argon2id and HKDF-SHA512 |
+| [esbuild](https://esbuild.github.io/) | Local build, development only |
 
-These packages and their transitive dependencies remain subject to their own
-licenses. No dependency source is vendored here. Inspect package license files
-before redistributing a bundled or vendored build. Direct versions do not lock
-the CDN's transitive resolution.
-
-mempool.space supplies public blockchain data, fee estimates, address
-validation, and Testnet4 transaction broadcast. It can observe queried
-addresses, transaction data, and request metadata. Its availability is outside
-this project's control. No API credentials are required by the current app.
+The packages retain their licenses. mempool.space provides address history,
+UTXO data, previous transaction bytes, and Testnet4 broadcast. The app does
+not use it for derivation or signing.
