@@ -30,7 +30,9 @@ detect off-chain public-key disclosure.
    and wait for both deposits to confirm. This is intentional reuse for
    the demonstration. Refresh and record the no-known-exposure balance.
 2. Review a payment that one deposit could cover, leaving enough for
-   change. Use a destination controlled by a separate Testnet4 purse.
+   change. For example, confirm two 10,000-sat deposits, then review a
+   5,000-sat payment at 2 sat/vB. Use a destination controlled by a
+   separate Testnet4 purse. Choose **Review payment** with sweep off.
    Confirm the review selects two inputs and reveals one key. Check the
    fresh change address and fee before approving with the passkey.
 3. Open the accepted transaction by its ID in the Testnet4 explorer.
@@ -39,12 +41,17 @@ detect off-chain public-key disclosure.
 4. Send another small Testnet4 deposit to that same retired address.
    Refresh and confirm it appears in the exposed balance. Reserve a new
    receive address and verify it differs from the retired one.
-5. Export again. In a separate browser profile, try an incorrect
-   passphrase, then restore the backup correctly. Verify detected receive
-   and change funds, re-enroll a passkey, and review a sweep to a fresh
-   address. Keep just one active copy of the recovered purse when spending.
-   Repeat with an older backup and confirm that used addresses within the
-   scan range are found.
+5. Wait for the change output and late deposit to confirm. Export again.
+   In a separate browser profile with an empty purse, try restoring with
+   an incorrect passphrase. Verify that the app still offers to create or
+   restore a purse. Retry with the correct passphrase and enroll a passkey
+   after discovery.
+6. Verify the restored receive and change balances. In **Send**, enter
+   one fresh destination address by itself. Review the sweep and check
+   that it consumes the observed confirmed funds and creates no change.
+   Keep only one active copy when spending. In another empty profile,
+   repeat with the older backup from step 1 and confirm that the used
+   change address is rediscovered.
 
 Use test sats throughout. Record browser and passkey provider, commit, date,
 transaction IDs, and actual results beside the expected results. Do not

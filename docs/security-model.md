@@ -6,13 +6,20 @@ signer. The app derives native SegWit keys at
 change. It shares addresses with the chain service and keeps private keys,
 public derivation material, and wallet state local.
 
+## Local storage and access
+
 The versioned Testnet4 vault encrypts wallet state using a separate random
 256-bit key and XChaCha20-Poly1305. A local WebAuthn PRF assertion derives a
 wrap key with HKDF-SHA512. A separate Argon2id recovery envelope with a random
 salt uses a fixed 64 MiB, three-pass, single-lane profile. Either envelope
 can unlock the vault. Backups contain the recovery envelope and encrypted
-state. Passkey material stays local. Protect the backup with a strong unique
-passphrase. Treat old copies as sensitive even after taking new backups.
+state. The browser stores one purse per origin and browser profile. The
+local credential reference and passkey envelope stay out of the export.
+A recovery passphrase can replace a lost passkey when that local vault
+still exists. Protect the backup with a strong unique passphrase. Treat
+old copies as sensitive even after taking new backups.
+
+## Chain data and spending
 
 The browser validates input values and scripts against transaction IDs and
 locally derived keys, but relies on a single external service for chain
@@ -25,9 +32,26 @@ Retirement is durable before signing and broadcast. It is conservative and
 can persist even when a transaction never reached the network. A Web Lock
 serializes app operation within one origin. Separate devices using the same
 seed can conflict. Use a single active copy and sweep recovered funds to a
-fresh purse. Recovery scans with a 20-address gap and a 250-address limit per
-branch. Keep a fresh backup to preserve all known issued indices. Discovery
-outside that range requires additional tooling.
+fresh purse.
+
+## Recovery and discovery
+
+A file restore needs an empty local vault, the recovery passphrase, a
+reachable Testnet4 API, and a PRF-capable passkey for enrollment. Restore
+authenticates and validates the wallet state before saving it. The scanner
+checks through the saved reservation count and continues until it reaches
+20 consecutive unused addresses or the 250-address cap on each branch.
+A stale backup can miss later funds beyond that unused gap. A chain scan
+also cannot recover the record of an unpaid address handed out after the
+backup. Export a fresh copy after reserving receive or change addresses.
+
+A restored purse cannot issue new receive addresses. Its sweep sends all
+observed funds minus the fee to one external destination, with no change.
+The sweep requires 1–100 confirmed coins and no observed pending coins.
+If discovery misses funds or the wallet exceeds the sweep limit, the
+prototype requires separate recovery tooling.
+
+## Unlocked session
 
 An unlocked session retains the decrypted seed in browser memory. It locks
 after five minutes of inactivity between actions. JavaScript cleanup is

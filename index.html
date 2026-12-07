@@ -61,7 +61,7 @@
         <h2>Send</h2>
         <form id="send">
           <label>Recipients <textarea name="recipients" rows="3" placeholder="tb1… , 1000" maxlength="5000" required></textarea></label>
-          <p>Enter one Testnet4 address and amount in sats per line, separated by a comma. Up to 20 recipients.</p>
+          <p>For a payment, enter one Testnet4 address and amount in sats per line, separated by a comma. For a sweep, enter one destination address by itself.</p>
           <p id="recovered-note" hidden>This restored purse uses sweep mode. Enter one fresh destination from a separate purse.</p>
           <label class="choice"><input id="sweep-mode" name="sweep" type="checkbox"> Sweep the full balance to one fresh address</label>
           <label>Fee rate in sat/vB <input name="rate" type="number" value="2" min="1" max="100" required></label>

@@ -1,8 +1,18 @@
 # Testing
 
-Run `pnpm run check` for synthetic recovery, address, coin-selection,
-previous-output, fee, and signed-transaction checks. Run `pnpm run build`
-to verify the local browser bundle.
+Run `pnpm install --frozen-lockfile`, `pnpm run check`, and
+`pnpm run build` from the repository root. GitHub Actions runs the same
+test and build commands on Node.js 24.
 
-Exercise the flows in the [Phase 1 Testnet4 demonstration](phase-1.md) on a
-PRF-capable browser and passkey provider before reporting live test results.
+| Check | Evidence |
+| --- | --- |
+| Two coins under one signing key | A synthetic signed transaction spends both outputs, includes a compressed public key in each witness, and checks the planned change amount and signed fee floor. |
+| Invalid or incomplete inputs | Planning skips a key group with a pending coin, and an altered previous-output amount fails signing. |
+| Recovery sweep | The signed fixture spends to one destination with no change. Mainnet destination validation fails. |
+| Backup authentication | Encrypted state preserves receive and change reservations and retirement. Incorrect passphrases, mismatched profiles, and altered ciphertext fail. |
+
+The automated tests do not contact Testnet4 or exercise browser passkeys.
+Use the [Phase 1 Testnet4 demonstration](phase-1.md#live-testnet4-demonstration)
+for those flows. Record the browser, passkey provider, commit, and observed
+results. The local setup screen has been checked. A funded end-to-end
+Testnet4 run is pending.

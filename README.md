@@ -47,8 +47,9 @@ and counts them under **Exposed or retired keys**.
 
 ## Run the purse
 
-Use Node.js 24, pnpm 11.25.0, and a browser and passkey provider that support
-WebAuthn PRF.
+Use Node.js 24 (the CI version), pnpm 11.25.0, and a browser with Web Locks
+and a WebAuthn PRF-capable passkey provider. The minimum Node.js version
+for the pinned pnpm is 22.13.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -59,8 +60,27 @@ python3 -m http.server 4173 --bind localhost
 
 Open [localhost:4173](http://localhost:4173) and use one tab per origin.
 Use a separate browser profile to demonstrate recovery into an empty purse.
-Phase 1 uses a fresh database and backup format. Keep recovery files outside
-the served directory.
+Phase 1 uses its own database and `.phase1-purse.json` backups. Earlier
+proof-of-concept exports require the corresponding historical version.
+Keep recovery files outside the served directory.
+
+### Use the purse
+
+1. **Create and unlock.** Set a unique recovery passphrase of at least 16
+   characters and enroll a passkey. The passkey opens the local purse and
+   approves signing. Keep the recovery passphrase separately.
+2. **Receive.** Reserve a fresh address for each payment request and use
+   Testnet4 sats. Select **Refresh** to update observed funds and exposure.
+3. **Send.** Enter up to 20 lines in `address, sats` format. Use a native
+   SegWit destination on Testnet4, at least 546 sats per recipient, and a
+   fee rate from 1 to 100 sat/vB. Review the recipient, fee, inputs, and
+   change before approving with your passkey.
+4. **Back up and recover.** Export after reserving addresses and after
+   spending. If the local vault still exists, **Replace local passkey**
+   uses the recovery passphrase to enroll a new one. To restore a file,
+   open the app in a browser profile with an empty purse. A restored
+   wallet uses **Sweep** with one fresh address from a separate purse
+   and leaves no change output. [Recovery limits](docs/security-model.md#recovery-and-discovery)
 
 ## Demonstration and roadmap
 
