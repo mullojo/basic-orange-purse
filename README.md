@@ -9,8 +9,14 @@ keys will become public and tries to move every coin they control together.
 
 **v0.2.0 · Phase 1 · Local 1-of-1 · Testnet4 only**
 
-[Run the purse](#run-the-purse) ·
-[Try the Testnet4 demo](docs/phase-1.md#live-testnet4-demonstration) ·
+### [Try Basic Orange Purse in your browser ↗](https://mullojo.github.io/basic-orange-purse/)
+
+Open the hosted wallet, create a purse with a WebAuthn PRF-capable passkey,
+and reserve a receive address for **Testnet4 bitcoin**. The link becomes
+available after the first GitHub Pages deployment.
+
+[Run locally](#run-the-purse) ·
+[Follow the Testnet4 demo](docs/phase-1.md#live-testnet4-demonstration) ·
 [Read the security model](docs/security-model.md) ·
 [Explore Purse Lab](https://mullojo.github.io/orange-purse/publications/)
 
@@ -61,6 +67,10 @@ python3 -m http.server 4173 --bind localhost
 ```
 
 Open [localhost:4173](http://localhost:4173) and use one tab per origin.
+The hosted site and each localhost origin have separate browser storage.
+To move test funds to the hosted wallet, either send them to a fresh hosted
+receive address or restore an encrypted backup into an empty hosted purse
+and enroll a passkey for that host. A restored purse is sweep-only.
 Use a separate browser profile to demonstrate recovery into an empty purse.
 Phase 1 uses its own database and `.phase1-purse.json` backups. Earlier
 proof-of-concept exports require the corresponding historical version.
