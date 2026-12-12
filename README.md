@@ -118,13 +118,11 @@ provide the background for the current prototype.
 
 ## Human Value Blocks
 
-- 🟨 Phase 1 wallet scope and design decisions — **1 VB**
-- 🟫 Testnet4 demonstration and milestone documentation direction — **1 VB**
-
-**Phase 1 adds 2 VBs / $200. The project total is 12 VBs ≈ 12 human hours /
-$1,200 of contributed value.** The estimate is provisional as of December 5,
-2026. It recognizes human contribution toward a voluntary gift-support
-baseline. [Human Value Blocks ledger](docs/HUMAN_VALUE_BLOCKS.md)
+**13 VBs ≈ 13 human hours · $1,300 of contributed value** through
+December 11, 2026. The latest provisional entry adds **1 VB / $100**
+for wallet design direction, documentation review, and Q1–Q4 roadmap
+guidance. The ledger records the earlier milestones and the voluntary
+gift-support baseline. [Human Value Blocks ledger](docs/HUMAN_VALUE_BLOCKS.md)
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [Third-party dependencies](THIRD_PARTY.md) · [MIT license](LICENSE)

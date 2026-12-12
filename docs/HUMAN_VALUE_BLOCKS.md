@@ -15,15 +15,15 @@ Method: [Human Value Blocks guide](https://github.com/mullojo/background-removal
 The published guide was fetched and compared with its local copy during review.
 Cutout's allocations are examples only; none are transferred into this ledger.
 
-## Current record · updated December 5, 2026
+## Current record · through December 11, 2026
 
-**12 VBs ≈ 12 human hours · $1,200 of contributed human value.**
+**13 VBs ≈ 13 human hours · $1,300 of contributed human value.**
 
-The original November 1 baseline remains **10 VBs / $1,000**. The December 5
-Phase 1 Testnet4 milestone adds **2 VBs / $200**. Both allocations are
-provisional and await contributor review. Work dates use America/Los_Angeles.
-The original baseline covers the September development and November open source
-launch. The new entry covers the standalone v0.2.0 milestone and its presentation.
+The November 1 baseline was **10 VBs / $1,000**. The December 5 Phase 1
+implementation and documentation added **2 VBs / $200**. The December 6–11
+documentation review, wallet redesign, and README update add **1 VB / $100**.
+All allocations are provisional and await contributor review. Work dates use
+America/Los_Angeles.
 
 ## September 9, 2026 · architecture and a practical starting scope
 
@@ -151,6 +151,28 @@ run and human passkey testing remain to be recorded. See the
 
 **Provisional estimate. Contributor review pending.**
 
+## December 6–11, 2026 · wallet redesign and documentation
+
+🟧 Wallet design direction, documentation review, and Q1–Q4 roadmap guidance 🍊📚 — **1 VB · $100**
+
+**Period total: 1 VB ≈ 1 human hour · $100 of contributed value.**
+
+Bob flagged gaps in the setup and recovery docs, supplied two early wallet
+prototypes as visual references, chose Vue 3 and Tailwind CSS 4, and directed
+the README update to include a screenshot and the latest published roadmap.
+The estimate rounds the combined human contribution to one block based on
+the chat record. The time spent by the assistant building the interface,
+capturing the screenshot, and running checks carries no separate allocation.
+
+Commit `72cfacd` records the setup and recovery clarifications. Commit
+`f62b50d` records the redesigned screens, receive QR, and README roadmap
+drawn from the [Quantum Purse Plan](https://mullojo.github.io/orange-purse/publications/posts/quantum-purse-plan/).
+This entry covers the direction applied to the Basic Orange Purse repository.
+The wider publication work and the funded Testnet4 demo fall outside this
+allocation.
+
+**Provisional estimate. Contributor review pending.**
+
 ## Cumulative ledger
 
 | Period (America/Los_Angeles) | Contributor | Contribution | VBs | Human value | Status |
@@ -160,9 +182,10 @@ run and human passkey testing remain to be recorded. See the
 | September 11, 2026 | Bob | Batch milestone and usability follow-ups | 1 | $100 | Provisional; review pending |
 | November 1, 2026 | Bob | Standalone repository preparation and publishing | 1 | $100 | Provisional; review pending |
 | December 5, 2026 | Bob | Phase 1 design, Testnet4 demo and milestone documentation direction | 2 | $200 | Provisional; review pending |
-| **Total through Phase 1** | | | **12** | **$1,200** | **Updated December 5, 2026; provisional** |
+| December 6–11, 2026 | Bob | Wallet redesign and documentation direction | 1 | $100 | Provisional; review pending |
+| **Total through December 11** | | | **13** | **$1,300** | **Provisional** |
 
-Period category rows and this table describe the same twelve blocks. Do not add
+Period category rows and this table describe the same thirteen blocks. Do not add
 them together. Repeating this review adds zero blocks without new unallocated
 work or an explicit adjustment. Preserve these period totals; record future
 revisions as dated signed adjustments with a reason and review status.
@@ -181,7 +204,7 @@ locate the records; private chat transcripts are not published with this ledger.
 | Orange Purse · sending continuation | `01a08f00-e802-7623-ba58-93d8526a994d`; September 10–11 | Single-send success report, batch request, fee discussion, versioning, screenshot feedback |
 | basic-orange-purse | `01a19a34-957d-7901-aebf-94ebb4431500`; November 1 through publishing | Standalone extraction, MIT decision, public-repository setup and reported publication |
 | Original Astro Git history | `85d73cc`, `06004d4`, `a0b2535`, `9c5a557`, `ef867d0` | Delivered milestones and chronology; these hashes belong to the original Astro repo, not this standalone repo |
-| Standalone Git history | `6512604`, `7947457` | Initial imported code, open source packaging, and the Phase 1 Testnet4 implementation |
+| Standalone Git history | `6512604`, `7947457`, `72cfacd`, `f62b50d` | Open source packaging, Phase 1 Testnet4 implementation, recovery docs, and redesign |
 
 Confidence is higher in milestone chronology than exact human-hour estimates.
 No contemporaneous timesheets were found. These period totals use scope-based
