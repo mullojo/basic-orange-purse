@@ -3,85 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://mempool.space; base-uri 'none'; form-action 'none'">
-  <title>Basic Orange Purse</title>
-  <link rel="stylesheet" href="./purse.css">
+  <meta name="theme-color" content="#fd5909">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://mempool.space; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Basic Orange Purse · Testnet4</title>
+  <link rel="stylesheet" href="./dist/purse.css">
   <script type="module" src="./dist/purse.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <p class="eyebrow">🍊 Basic Orange Purse</p>
-      <h1>Testnet4 purse</h1>
-      <p>Practice local self-custody with test bitcoin. One signing root stays in your browser.</p>
-    </header>
-    <p id="status" role="status" aria-live="polite">Opening local storage…</p>
-    <section id="setup" hidden>
-      <h2>Open a purse</h2>
-      <div id="new-only">
-        <form id="create">
-          <label>Recovery passphrase <input name="passphrase" type="password" minlength="16" maxlength="512" autocomplete="new-password" required></label>
-          <label>Confirm passphrase <input name="confirm" type="password" minlength="16" maxlength="512" autocomplete="new-password" required></label>
-          <p>Use a strong, unique passphrase and save it separately from your encrypted backup.</p>
-          <button>Create with a passkey</button>
-        </form>
-        <details>
-          <summary>Restore a Phase 1 backup</summary>
-          <form id="restore">
-            <label>Encrypted backup <input name="file" type="file" accept=".json,application/json" required></label>
-            <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required></label>
-            <p>Restore checks both address branches against Testnet4 and enrolls a local passkey.</p>
-            <button>Check and restore</button>
-          </form>
-        </details>
-      </div>
-      <button id="unlock" hidden>Unlock with passkey</button>
-      <form id="recover-access" hidden>
-        <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required></label>
-        <button>Replace local passkey</button>
-      </form>
-    </section>
-    <div id="purse" hidden>
-      <section>
-        <div class="heading"><h2>Key exposure</h2><button id="refresh">Refresh</button></div>
-        <p>Receiving to a fresh address conceals its public key. Spending reveals it to the network.</p>
-        <dl id="balances"></dl>
-      </section>
-      <section>
-        <h2>Receive</h2>
-        <button id="receive">Reserve a fresh address</button>
-        <div id="receive-result" hidden>
-          <p><code id="address"></code></p>
-          <button id="copy">Copy address</button>
-          <p>Use this address for one payment request. Export an updated backup after reserving it.</p>
-        </div>
-        <details><summary>Monitored receive and change addresses</summary><ul id="history"></ul></details>
-      </section>
-      <section>
-        <h2>Send</h2>
-        <form id="send">
-          <label>Recipients <textarea name="recipients" rows="3" placeholder="tb1… , 1000" maxlength="5000" required></textarea></label>
-          <p>For a payment, enter one Testnet4 address and amount in sats per line, separated by a comma. For a sweep, enter one destination address by itself.</p>
-          <p id="recovered-note" hidden>This restored purse uses sweep mode. Enter one fresh destination from a separate purse.</p>
-          <label class="choice"><input id="sweep-mode" name="sweep" type="checkbox"> Sweep the full balance to one fresh address</label>
-          <label>Fee rate in sat/vB <input name="rate" type="number" value="2" min="1" max="100" required></label>
-          <button>Review payment</button>
-        </form>
-        <div id="review" hidden>
-          <h3>Review Testnet4 payment</h3>
-          <div id="review-details"></div>
-          <button id="broadcast">Approve with passkey and broadcast</button>
-          <button id="cancel">Cancel</button>
-        </div>
-      </section>
-      <section>
-        <h2>Recover and lock</h2>
-        <p>Your encrypted backup preserves the seed, reserved addresses, and retirement records. Save a fresh copy after use.</p>
-        <button id="backup">Export encrypted backup</button>
-        <button id="lock">Lock purse</button>
-      </section>
-    </div>
-    <footer>Phase 1 · Testnet4 only · <a href="./docs/phase-1.md">Design and demonstration</a></footer>
-  </main>
+  <div id="app"><main class="shell"><p class="card">Opening Basic Orange Purse…</p><noscript>Enable JavaScript to use the purse.</noscript></main></div>
 </body>
 </html>

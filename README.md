@@ -14,6 +14,8 @@ keys will become public and tries to move every coin they control together.
 [Read the security model](docs/security-model.md) ·
 [Explore Purse Lab](https://mullojo.github.io/orange-purse/publications/)
 
+![Basic Orange Purse Testnet4 setup with Create purse and Restore backup options](docs/images/purse-setup.jpg)
+
 ## The two-deposit test
 
 Suppose two payments arrive at the same address. Spending either one reveals
@@ -69,9 +71,11 @@ Keep recovery files outside the served directory.
 1. **Create and unlock.** Set a unique recovery passphrase of at least 16
    characters and enroll a passkey. The passkey opens the local purse and
    approves signing. Keep the recovery passphrase separately.
-2. **Receive.** Reserve a fresh address for each payment request and use
-   Testnet4 sats. Select **Refresh** to update observed funds and exposure.
-3. **Send.** Enter up to 20 lines in `address, sats` format. Use a native
+2. **Receive.** Open **Receive**, reserve a fresh address, then scan the QR
+   code or copy the address. Use Testnet4 sats and one address per payment
+   request. Select **Refresh** on the purse home to update observed funds.
+3. **Send.** Choose **Single** for one destination or **Batch** for up to
+   20 lines in `address, sats` format. Use a native
    SegWit destination on Testnet4, at least 546 sats per recipient, and a
    fee rate from 1 to 100 sat/vB. Review the recipient, fee, inputs, and
    change before approving with your passkey.
@@ -82,7 +86,7 @@ Keep recovery files outside the served directory.
    wallet uses **Sweep** with one fresh address from a separate purse
    and leaves no change output. [Recovery limits](docs/security-model.md#recovery-and-discovery)
 
-## Demonstration and roadmap
+## Testnet4 progress
 
 - **Verified locally** — A synthetic signed transaction drains two deposits
   under one key, reveals that key in both witnesses, and sends change to a
@@ -93,15 +97,24 @@ Keep recovery files outside the served directory.
   twice, verify the spend and change, send a late deposit, and recover from
   an older backup. The [demo checklist](docs/phase-1.md#live-testnet4-demonstration)
   describes the evidence to record. A funded end-to-end run is pending.
-- **Next research** — Evaluate a single-signature P2WSH profile and measure
-  script commitment, fee, and recovery tradeoffs. The broader Lab work
-  explores independent signers, Satellite monitoring, delayed recovery,
-  and post-quantum authorization on Orange Grid.
 
-The implementation draws on
-[Assess Bitcoin Resilience](https://mullojo.github.io/orange-purse/publications/posts/assess-bitcoin-resilience/),
-the [Quantum Ready Bitcoin Roadmap](https://mullojo.github.io/orange-purse/publications/posts/quantum-ready-bitcoin-roadmap/),
-and [Hybrid Post-Quantum Cryptography](https://mullojo.github.io/orange-purse/publications/posts/hybrid-post-quantum-cryptography/).
+## Orange Purse evolution
+
+The [Quantum Purse Plan](https://mullojo.github.io/orange-purse/publications/posts/quantum-purse-plan/)
+defines four stages by the protections each design can demonstrate. The Q-levels
+describe security capabilities. The app's release version is tracked separately.
+
+| Stage | Direction | Progress |
+| --- | --- | --- |
+| **Q1 · Basic Orange Purse** | Reduce long-lived key exposure under existing Bitcoin rules. | **v0.2.0 Testnet4 prototype.** BIP84 fresh receive and change, exposure-aware sending, retirement tracking, and encrypted recovery are implemented. Complete the funded restore-and-spend demo and validate transactions and fees against Bitcoin Core. P2WSH, hardened key derivation, PSBT, and regtest/signet integration remain roadmap items. |
+| **Q2 · Orange Purse + Satellite** | Add an independent signer, recovery and monitoring, and post-quantum protection for browser-to-Satellite pairing and authorization. | **Planned.** Prove recovery and isolation between signers. Bitcoin spending still follows classical consensus rules. |
+| **Q3 · Orange Purse PQ3** | Demonstrate consensus-enforced post-quantum spending on an experimental Bitcoin network. | **Research.** Prove that upgraded nodes reject spends missing the required post-quantum authorization, including fallback paths. |
+| **Q4 · Orange Purse PQ4 + Orange Grid** | Extend post-quantum protections across spending, recovery, communication, and Grid settlement and exit. | **Long-term target.** Requires end-to-end validation and independent review. Bitcoin mainnet use depends on consensus support. |
+
+The earlier [Bitcoin Resilience assessment](https://mullojo.github.io/orange-purse/publications/posts/assess-bitcoin-resilience/),
+[Quantum Ready Bitcoin Roadmap](https://mullojo.github.io/orange-purse/publications/posts/quantum-ready-bitcoin-roadmap/),
+and [Hybrid Post-Quantum Cryptography](https://mullojo.github.io/orange-purse/publications/posts/hybrid-post-quantum-cryptography/)
+provide the background for the current prototype.
 
 ## Human Value Blocks
 

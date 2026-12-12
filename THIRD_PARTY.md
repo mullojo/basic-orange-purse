@@ -9,6 +9,10 @@ Runtime modules are installed from the package registry, locked by
 | [@scure/btc-signer](https://github.com/paulmillr/scure-btc-signer) | Address validation, transaction parsing, and signing |
 | [@noble/ciphers](https://github.com/paulmillr/noble-ciphers) | XChaCha20-Poly1305 |
 | [@noble/hashes](https://github.com/paulmillr/noble-hashes) | Argon2id and HKDF-SHA512 |
+| [Vue](https://vuejs.org/) | Local wallet interface with precompiled templates |
+| [Lucide](https://lucide.dev/) | Bundled interface icons |
+| [node-qrcode](https://github.com/soldair/node-qrcode) | Encode receive addresses on-device |
+| [Tailwind CSS](https://tailwindcss.com/) | Compile the local stylesheet at build time |
 | [esbuild](https://esbuild.github.io/) | Local build, development only |
 
 The packages retain their licenses. mempool.space provides address history,

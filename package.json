@@ -4,17 +4,26 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "build": "esbuild purse.js --bundle --format=esm --outfile=dist/purse.js",
+    "build": "node scripts/build.mjs",
     "check": "node --test"
   },
   "dependencies": {
     "@noble/ciphers": "2.1.1",
     "@noble/hashes": "2.0.1",
     "@scure/bip32": "2.0.1",
-    "@scure/btc-signer": "2.0.1"
+    "@scure/btc-signer": "2.0.1",
+    "qrcode": "1.5.4",
+    "vue": "3.5.27",
+    "@lucide/vue": "1.91.0"
   },
-  "devDependencies": { "esbuild": "0.27.3" }
+  "devDependencies": {
+    "@vue/compiler-dom": "3.5.27",
+    "esbuild": "0.27.3",
+    "tailwindcss": "4.1.18"
+  }
 }

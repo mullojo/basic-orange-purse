@@ -1,3 +1,10 @@
+import { createApp, nextTick, reactive, ref } from 'vue';
+import {
+  ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy, Download,
+  ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert, ShieldCheck, Upload, Wallet
+} from '@lucide/vue';
+import QRCode from 'qrcode';
+import { render } from 'purse-template';
 import {
   PROFILE, MAX_ADDRESSES, MAX_SATS, buildTransaction, bytes, decryptWallet, encryptWallet,
   entriesFor, entryFor, newWallet, open, outpoint, passkeyKey, planPayment, random,
@@ -7,14 +14,56 @@ import {
 const API = 'https://mempool.space/testnet4/api';
 const $ = id => document.getElementById(id);
 const hex = array => Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
-const sats = n => n.toLocaleString() + ' sats';
-const status = (message, error = false) => {
-  $('status').textContent = message;
-  $('status').toggleAttribute('data-error', error);
-};
-let db, record, session, plan, busy, lockTimer, lease;
+const fmt = n => n.toLocaleString();
+const sats = n => fmt(n) + ' sats';
+const ui = reactive({
+  ready: false, hasWallet: false, open: false, recovered: false, busy: false,
+  setup: 'create', screen: 'home', sendMode: 'single', message: '', error: false,
+  address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null
+});
+const reviewEl = ref(null);
+const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }, { id: 'sweep', label: 'Sweep' }];
+function status(message, error = false) {
+  ui.message = message;
+  ui.error = error;
+}
+let db, record, session, plan, lockTimer, lease;
 let snapshot = null;
-const clearPlan = () => { plan = null; $('review').hidden = true; };
+function clearPlan() {
+  plan = null;
+  ui.review = null;
+}
+function clearAddress() {
+  ui.address = '';
+  ui.qr = false;
+  const canvas = $('receive-qr');
+  canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+}
+async function navigate(screen) {
+  if (ui.busy || !ui.open || (screen === 'receive' && ui.recovered)) return;
+  clearPlan();
+  ui.screen = screen;
+  await nextTick();
+  const title = $(screen === 'home' ? 'balance-title' : screen + '-title');
+  title?.setAttribute('tabindex', '-1');
+  title?.focus();
+}
+async function changeMode(mode) {
+  if (ui.busy || ui.recovered || ui.sendMode === mode) return;
+  clearPlan();
+  $('send').reset();
+  ui.sendMode = mode;
+  await nextTick();
+  ($('send').elements.address || $('send').elements.recipients)?.focus();
+}
+createApp({
+  render,
+  components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy,
+    Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
+    ShieldCheck, Upload, Wallet },
+  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl })
+}).mount('#app');
+
 function openDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(PROFILE, 1);
@@ -39,25 +88,20 @@ async function saveWallet(wallet, key = session.key) {
   session.wallet = wallet;
 }
 function show() {
-  $('setup').hidden = Boolean(session);
-  $('unlock').hidden = !record;
-  $('recover-access').hidden = !record;
-  $('new-only').hidden = Boolean(record);
-  $('purse').hidden = !session;
-  $('receive').hidden = Boolean(session?.wallet.recovered);
-  $('recovered-note').hidden = !session?.wallet.recovered;
-  $('sweep-mode').checked = Boolean(session?.wallet.recovered);
+  ui.ready = true;
+  ui.hasWallet = Boolean(record);
+  ui.open = Boolean(session);
+  ui.recovered = Boolean(session?.wallet.recovered);
+  ui.screen = 'home';
+  ui.sendMode = ui.recovered ? 'sweep' : 'single';
 }
 function lock() {
   session?.key.fill(0);
   session = null;
   snapshot = null;
   clearTimeout(lockTimer);
-  $('receive-result').hidden = true;
-  $('address').textContent = '';
-  $('history').replaceChildren();
-  $('balances').replaceChildren();
-  $('review-details').replaceChildren();
+  clearAddress();
+  draw([]);
   $('send').reset();
   clearPlan();
   show();
@@ -65,21 +109,18 @@ function lock() {
 }
 function scheduleLock() {
   clearTimeout(lockTimer);
-  if (session) lockTimer = setTimeout(() => { if (busy) scheduleLock(); else lock(); }, 300_000);
+  if (session) lockTimer = setTimeout(() => { if (ui.busy) scheduleLock(); else lock(); }, 300_000);
 }
 function run(fn) {
   return async event => {
     event.preventDefault();
-    if (busy || !lease) return;
-    busy = true;
+    if (ui.busy || !lease || !ui.ready) return;
+    ui.busy = true;
     const data = event.type === 'submit' ? new FormData(event.currentTarget) : null;
-    const controls = [...document.querySelectorAll('button, input, textarea')];
-    controls.forEach(control => control.disabled = true);
     try { await fn(event, data); }
     catch (error) { status(error?.message || 'The operation could not be completed.', true); }
     finally {
-      busy = false;
-      controls.forEach(control => control.disabled = false);
+      ui.busy = false;
       scheduleLock();
     }
   };
@@ -190,21 +231,10 @@ async function discover(wallet) {
 function draw(groups) {
   const totals = { concealed: 0, exposed: 0 };
   for (const group of groups) totals[group.exposure] += group.coins.reduce((sum, coin) => sum + coin.sats, 0);
-  const rows = [
-    ['No known key exposure', snapshot ? sats(totals.concealed) : 'Unknown'],
-    ['Exposed or retired keys', snapshot ? sats(totals.exposed) : 'Unknown']
-  ];
-  $('balances').replaceChildren(...rows.flatMap(([label, value]) => {
-    const dt = document.createElement('dt'), dd = document.createElement('dd');
-    dt.textContent = label;
-    dd.textContent = value;
-    return [dt, dd];
-  }));
-  $('history').replaceChildren(...groups.map(group => {
-    const li = document.createElement('li');
-    li.textContent = `${group.entry.branch ? 'Change' : 'Receive'} · ${group.entry.address} · ${group.exposure === 'exposed' ? 'Retired' : 'No known exposure'}`;
-    return li;
-  }));
+  ui.concealed = snapshot ? totals.concealed : null;
+  ui.exposed = snapshot ? totals.exposed : null;
+  ui.total = snapshot ? totals.concealed + totals.exposed : null;
+  ui.history = groups.map(({ entry, exposure }) => ({ ...entry, exposure }));
 }
 async function refresh() {
   snapshot = null;
@@ -214,10 +244,9 @@ async function refresh() {
     const updated = structuredClone(session.wallet);
     updated.retired = [...new Set([...updated.retired, ...snapshot.filter(group => group.exposure === 'exposed').map(group => group.entry.address)])];
     if (updated.retired.length !== session.wallet.retired.length) await saveWallet(updated);
-    const displayed = snapshot.find(group => group.entry.address === $('address').textContent);
+    const displayed = snapshot.find(group => group.entry.address === ui.address);
     if (displayed?.used || displayed?.exposure === 'exposed') {
-      $('receive-result').hidden = true;
-      $('address').textContent = '';
+      clearAddress();
     }
     draw(snapshot);
     status('Testnet4 exposure view refreshed. Off-chain disclosure is outside this view.');
@@ -234,12 +263,8 @@ function drawReview(payment, groups, change) {
   lines.push(`Fee: ${sats(payment.fee)}. ${payment.inputs.length} inputs across ${keys.size} signing keys.`);
   lines.push(`${newlyExposed} previously concealed keys will be revealed. No known sibling coins are left by this plan.`);
   if (change) lines.push(`Fresh change: ${sats(payment.change)} → ${change.address}`);
-  $('review-details').replaceChildren(...lines.map(line => {
-    const p = document.createElement('p');
-    p.textContent = line;
-    return p;
-  }));
-  $('review').hidden = false;
+  ui.review = lines;
+  nextTick(() => reviewEl.value?.focus());
 }
 
 $('create').addEventListener('submit', run(async (event, data) => {
@@ -281,16 +306,25 @@ $('unlock').addEventListener('click', run(async () => {
 }));
 $('receive').addEventListener('click', run(async () => {
   clearPlan();
+  if (ui.recovered) return;
   if (session.wallet.next[0] >= MAX_ADDRESSES) throw new Error('This purse has no available receive addresses. A restored purse is for recovery and spending.');
   const wallet = structuredClone(session.wallet);
   const entry = reserve(wallet, 0);
   await saveWallet(wallet);
-  $('address').textContent = entry.address;
-  $('receive-result').hidden = false;
-  status('Fresh receive address reserved. Update your encrypted backup.');
+  clearAddress();
+  ui.address = entry.address;
+  try {
+    await QRCode.toCanvas($('receive-qr'), 'bitcoin:' + entry.address, {
+      errorCorrectionLevel: 'M', margin: 4, scale: 6, color: { dark: '#311a16', light: '#ffffff' }
+    });
+    ui.qr = true;
+    status('Fresh receive address reserved. Update your encrypted backup.');
+  } catch {
+    status('QR code unavailable. You can still copy the fresh receive address.', true);
+  }
 }));
 $('copy').addEventListener('click', run(async () => {
-  await navigator.clipboard.writeText($('address').textContent);
+  await navigator.clipboard.writeText(ui.address);
   status('Receive address copied.');
 }));
 $('refresh').addEventListener('click', run(async () => { clearPlan(); await refresh(); }));
@@ -309,13 +343,14 @@ $('backup').addEventListener('click', run(() => {
 }));
 $('send').addEventListener('submit', run(async (_, data) => {
   clearPlan();
-  const sweep = session.wallet.recovered || data.has('sweep');
-  const recipients = data.get('recipients').trim().split(/\r?\n/).filter(line => line.trim()).map(line => {
-    const parts = line.split(',').map(part => part.trim());
-    if (sweep && parts.length === 1) return recipientFor(parts[0], 546);
-    if (parts.length !== 2) throw new Error('Use one address and sat amount per line, separated by a comma.');
-    return recipientFor(...parts);
-  });
+  const sweep = session.wallet.recovered || ui.sendMode === 'sweep';
+  const recipients = ui.sendMode === 'batch' && !sweep
+    ? data.get('recipients').trim().split(/\r?\n/).filter(line => line.trim()).map(line => {
+      const parts = line.split(',').map(part => part.trim());
+      if (parts.length !== 2) throw new Error('Use one address and sat amount per line, separated by a comma.');
+      return recipientFor(...parts);
+    })
+    : [recipientFor(data.get('address').trim(), sweep ? 546 : data.get('amount'))];
   const groups = await scan(entriesFor(session.wallet), new Set(session.wallet.retired));
   const own = new Set(groups.map(g => g.entry.address));
   if (recipients.some(r => own.has(r.address))) throw new Error('Use a different purse for recipients. This avoids paying back into a key being retired.');
@@ -348,9 +383,8 @@ $('broadcast').addEventListener('click', run(async () => {
     }
     const wallet = structuredClone(session.wallet);
     if (change && reserve(wallet, 1).address !== change.address) throw new Error('Change reservation changed.');
-    if (selected.has($('address').textContent)) {
-      $('receive-result').hidden = true;
-      $('address').textContent = '';
+    if (selected.has(ui.address)) {
+      clearAddress();
     }
     wallet.retired = [...new Set([...wallet.retired, ...selected.keys()])];
     await saveWallet(wallet);
@@ -365,7 +399,6 @@ $('broadcast').addEventListener('click', run(async () => {
       throw new Error(`Broadcast outcome unknown for ${tx.id}. Check Testnet4 before retrying. Input keys remain retired.`);
     }
     $('send').reset();
-    $('sweep-mode').checked = Boolean(session.wallet.recovered);
     await refresh();
     status(`Testnet4 accepted ${tx.id}. Export an updated backup.${snapshot ? '' : ' Exposure is unknown until the next successful refresh.'}`);
   } finally { key.fill(0); }

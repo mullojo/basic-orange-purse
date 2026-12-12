@@ -16,3 +16,10 @@ Use the [Phase 1 Testnet4 demonstration](phase-1.md#live-testnet4-demonstration)
 for those flows. Record the browser, passkey provider, commit, and observed
 results. The local setup screen has been checked. A funded end-to-end
 Testnet4 run is pending.
+
+
+For an interface smoke check, switch between Create and Restore, then use a
+disposable purse to check the balance, Receive QR and Copy, Single, Batch,
+and Sweep forms, and Backup. Check that switching send modes clears a pending
+review, and locking clears the visible receive address and review. Check these
+screens at a narrow viewport as well as desktop.

@@ -1,0 +1,148 @@
+<main class="shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon"><Wallet :size="21" aria-hidden="true" /></span> Basic Orange Purse</div>
+    <span class="network"><span></span> Testnet4</span>
+  </header>
+
+  <div class="card">
+    <p v-if="ui.message" class="notice" :class="{ error: ui.error }" role="status" aria-live="polite">
+      <CircleAlert v-if="ui.error" :size="18" aria-hidden="true" />
+      <Info v-else :size="18" aria-hidden="true" />
+      <span>{{ ui.message }}</span>
+    </p>
+    <section v-show="!ui.open" id="setup" aria-labelledby="setup-title">
+      <div class="intro">
+        <span class="feature-icon"><KeyRound :size="28" aria-hidden="true" /></span>
+        <h1 id="setup-title">{{ ui.hasWallet ? 'Welcome back' : 'Your Testnet4 purse' }}</h1>
+        <p>{{ ui.hasWallet ? 'Unlock your local purse with your passkey.' : 'Receive, send, and practice recovery with test bitcoin.' }}</p>
+      </div>
+
+      <div v-show="ui.ready">
+        <div v-show="!ui.hasWallet" class="setup-box">
+          <div class="segmented" aria-label="Purse setup">
+            <button type="button" :aria-pressed="ui.setup === 'create'" @click="ui.setup = 'create'">Create purse</button>
+            <button type="button" :aria-pressed="ui.setup === 'restore'" @click="ui.setup = 'restore'">Restore backup</button>
+          </div>
+          <form id="create" v-show="ui.setup === 'create'" class="space-y-4" :aria-busy="ui.busy">
+            <label>Recovery passphrase <input name="passphrase" type="password" minlength="16" maxlength="512" autocomplete="new-password" placeholder="At least 16 characters" required :disabled="ui.busy"></label>
+            <label>Confirm passphrase <input name="confirm" type="password" minlength="16" maxlength="512" autocomplete="new-password" placeholder="Enter it again" required :disabled="ui.busy"></label>
+            <p class="help">Keep this passphrase separate from your encrypted backup. You’ll need both to restore.</p>
+            <button class="button primary w-full" :disabled="ui.busy"><KeyRound :size="18" aria-hidden="true" /> {{ ui.busy ? 'Setting up…' : 'Create with a passkey' }}</button>
+          </form>
+          <form id="restore" v-show="ui.setup === 'restore'" class="space-y-4" :aria-busy="ui.busy">
+            <label>Phase 1 encrypted backup <input name="file" type="file" accept=".json,application/json" required :disabled="ui.busy"></label>
+            <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required :disabled="ui.busy"></label>
+            <p class="help">Restore scans Testnet4 for your funds and enrolls a passkey on this device.</p>
+            <button class="button primary w-full" :disabled="ui.busy"><Upload :size="18" aria-hidden="true" /> Check and restore</button>
+          </form>
+        </div>
+        <div v-show="ui.hasWallet" class="setup-box">
+          <button id="unlock" class="button primary w-full" :disabled="ui.busy"><KeyRound :size="18" aria-hidden="true" /> Unlock with passkey</button>
+          <details class="disclosure mt-4">
+            <summary>Need to replace your passkey?</summary>
+            <form id="recover-access" class="mt-4 space-y-4">
+              <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required :disabled="ui.busy"></label>
+              <button class="button secondary" :disabled="ui.busy">Replace local passkey</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <div v-show="ui.open">
+      <section v-show="ui.screen === 'home'" aria-labelledby="balance-title">
+        <div class="balance">
+          <p id="balance-title">Observed balance</p>
+          <div class="amount">{{ ui.total === null ? '—' : fmt(ui.total) }} <small>sats</small></div>
+          <p>Testnet4 bitcoin</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <button v-if="!ui.recovered" class="button dark action" @click="navigate('receive')"><ArrowDownLeft :size="22" aria-hidden="true" /> Receive</button>
+          <button class="button primary action" :class="{ 'col-span-2': ui.recovered }" @click="navigate('send')"><ArrowUpRight :size="22" aria-hidden="true" /> {{ ui.recovered ? 'Sweep funds' : 'Send' }}</button>
+        </div>
+        <section class="mt-8 sm:mt-10" aria-labelledby="exposure-title">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h2 id="exposure-title" class="section-title">Key exposure</h2>
+            <button id="refresh" class="button text-button" :disabled="ui.busy"><RefreshCw :size="16" aria-hidden="true" /> Refresh</button>
+          </div>
+          <div class="exposure-row"><span class="signal green"><ShieldCheck :size="19" aria-hidden="true" /></span><span>No known key exposure</span><strong>{{ ui.concealed === null ? 'Unknown' : sats(ui.concealed) }}</strong></div>
+          <div class="exposure-row"><span class="signal amber"><ShieldAlert :size="19" aria-hidden="true" /></span><span>Exposed or retired keys</span><strong>{{ ui.exposed === null ? 'Unknown' : sats(ui.exposed) }}</strong></div>
+          <details class="disclosure mt-4">
+            <summary>What does this mean?</summary>
+            <p class="help mt-2">A fresh receive address conceals its public key until a spend reveals it. This view reflects what the purse sees on Testnet4 and in its local retirement records.</p>
+          </details>
+          <details class="disclosure mt-3">
+            <summary>Monitored addresses <span class="count">{{ ui.history.length }}</span></summary>
+            <p v-if="!ui.history.length" class="help mt-2">No address data from the latest refresh.</p>
+            <ul class="history">
+              <li v-for="entry in ui.history" :key="entry.address">
+                <strong>{{ entry.branch ? 'Change' : 'Receive' }} · {{ entry.exposure === 'exposed' ? 'Retired' : 'No known exposure' }}</strong>
+                <code>{{ entry.address }}</code>
+              </li>
+            </ul>
+          </details>
+        </section>
+        <div class="utility"><button class="button text-button" @click="navigate('backup')"><Download :size="18" aria-hidden="true" /> Backup</button><button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button></div>
+      </section>
+
+      <section v-show="ui.screen === 'receive'" aria-labelledby="receive-title">
+        <button class="button text-button back" @click="navigate('home')"><ArrowLeft :size="18" aria-hidden="true" /> Purse</button>
+        <div class="intro">
+          <span class="feature-icon"><ArrowDownLeft :size="28" aria-hidden="true" /></span>
+          <h1 id="receive-title">Receive bitcoin</h1>
+          <p>Use a fresh address for each Testnet4 payment request.</p>
+        </div>
+        <div v-show="ui.address" class="receive-result">
+          <div class="qr-frame" v-show="ui.qr"><canvas id="receive-qr" role="img" aria-label="QR code for the displayed Testnet4 address"></canvas></div>
+          <div class="address-box"><code>{{ ui.address }}</code><button id="copy" class="button primary" :disabled="ui.busy"><Copy :size="17" aria-hidden="true" /> Copy</button></div>
+          <p class="help">Send test sats only. Export an updated backup after reserving this address.</p>
+        </div>
+        <button id="receive" class="button mx-auto mt-5" :class="ui.address ? 'secondary' : 'primary'" :disabled="ui.busy"><Plus :size="18" aria-hidden="true" /> {{ ui.address ? 'Reserve another address' : 'Reserve a fresh address' }}</button>
+      </section>
+
+      <section v-show="ui.screen === 'send'" aria-labelledby="send-title">
+        <button class="button text-button back" @click="navigate('home')"><ArrowLeft :size="18" aria-hidden="true" /> Purse</button>
+        <div class="intro">
+          <span class="feature-icon"><ArrowUpRight :size="28" aria-hidden="true" /></span>
+          <h1 id="send-title">{{ ui.recovered ? 'Sweep recovered funds' : 'Send bitcoin' }}</h1>
+          <p>Review the destination, fee, and key exposure before approving.</p>
+        </div>
+        <form id="send" class="setup-box space-y-4">
+          <div v-if="!ui.recovered" class="segmented" aria-label="Send mode">
+            <button type="button" v-for="mode in modes" :key="mode.id" :aria-pressed="ui.sendMode === mode.id" :disabled="ui.busy" @click="changeMode(mode.id)">{{ mode.label }}</button>
+          </div>
+          <template v-if="ui.sendMode === 'batch'">
+            <label>Recipients <textarea name="recipients" rows="4" placeholder="tb1…, 1000" maxlength="5000" required :disabled="ui.busy"></textarea></label>
+            <p class="help">Enter up to 20 lines, with one address and amount in sats per line.</p>
+          </template>
+          <template v-else>
+            <label>Testnet4 address <input name="address" placeholder="tb1…" spellcheck="false" autocapitalize="none" maxlength="90" required :disabled="ui.busy"></label>
+            <label v-if="ui.sendMode === 'single'">Amount in sats <input name="amount" type="number" min="546" step="1" inputmode="numeric" placeholder="At least 546" required :disabled="ui.busy"></label>
+            <p v-else class="help">Send all observed confirmed funds, minus the fee, to one fresh address from another purse.</p>
+          </template>
+          <label>Fee rate <span class="input-suffix"><input name="rate" type="number" value="2" min="1" max="100" inputmode="numeric" required :disabled="ui.busy"><span>sat/vB</span></span></label>
+          <button class="button primary w-full" :disabled="ui.busy">Review {{ ui.sendMode === 'sweep' ? 'sweep' : 'payment' }} <ArrowRight :size="18" aria-hidden="true" /></button>
+        </form>
+        <div v-show="ui.review" class="review" ref="reviewEl" tabindex="-1">
+          <h2 class="section-title mb-3">Review Testnet4 payment</h2>
+          <p v-for="line in ui.review || []" :key="line">{{ line }}</p>
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button id="broadcast" class="button primary" :disabled="ui.busy"><KeyRound :size="17" aria-hidden="true" /> Approve and broadcast</button>
+            <button id="cancel" class="button secondary" :disabled="ui.busy">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section v-show="ui.screen === 'backup'" aria-labelledby="backup-title">
+        <button class="button text-button back" @click="navigate('home')"><ArrowLeft :size="18" aria-hidden="true" /> Purse</button>
+        <div class="intro">
+          <span class="feature-icon"><Download :size="28" aria-hidden="true" /></span>
+          <h1 id="backup-title">Back up your purse</h1>
+          <p>Save your encrypted backup after receiving address reservations or spending. Keep the recovery passphrase separately.</p>
+        </div>
+        <button id="backup" class="button primary mx-auto" :disabled="ui.busy"><Download :size="18" aria-hidden="true" /> Export encrypted backup</button>
+      </section>
+    </div>
+  </div>
+  <footer><span>Phase 1 · Test bitcoin only</span><a href="./docs/phase-1.md">Design and demonstration <ExternalLink :size="13" aria-hidden="true" /></a></footer>
+</main>
