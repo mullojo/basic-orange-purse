@@ -25,7 +25,7 @@ const sats = n => fmt(n) + ' sats';
 const ui = reactive({
   ready: false, hasWallet: false, open: false, recovered: false, busy: false,
   setup: 'create', screen: 'home', sendMode: 'single', message: '', messageScreen: null, messageTone: 'info',
-  address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
+  address: '', addressCopied: false, qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
   activity: [], activityError: false, activityLimit: 6, restoreScanned: null,
   watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
@@ -45,6 +45,7 @@ function clearPlan() {
 }
 function clearAddress() {
   ui.address = '';
+  ui.addressCopied = false;
   ui.qr = false;
   const canvas = $('receive-qr');
   canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
@@ -457,7 +458,9 @@ $('receive').addEventListener('click', run(async () => {
   }
 }));
 $('copy').addEventListener('click', run(async () => {
+  ui.addressCopied = false;
   await navigator.clipboard.writeText(ui.address);
+  ui.addressCopied = true;
   status('Receive address copied.', 'success');
 }));
 $('refresh').addEventListener('click', run(async () => { clearPlan(); await refresh(); }));

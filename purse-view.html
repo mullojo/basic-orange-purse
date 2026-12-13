@@ -152,8 +152,15 @@
         </div>
         <div v-show="ui.address" class="receive-result">
           <div class="qr-frame" v-show="ui.qr"><canvas id="receive-qr" role="img" aria-label="QR code for the displayed Testnet4 address"></canvas></div>
-          <div class="address-box"><code>{{ ui.address }}</code><button id="copy" class="button primary" :disabled="ui.busy"><Copy :size="17" aria-hidden="true" /> Copy</button></div>
-          <p class="help">Send test sats only. Export an updated backup after reserving this address.</p>
+          <div class="address-box">
+            <code>{{ ui.address }}</code>
+            <button id="copy" class="button primary" :disabled="ui.busy">
+              <CircleCheck v-if="ui.addressCopied" :size="17" aria-hidden="true" />
+              <Copy v-else :size="17" aria-hidden="true" />
+              {{ ui.addressCopied ? 'Copied' : 'Copy' }}
+            </button>
+          </div>
+          <p class="help">Send test sats only.</p>
         </div>
         <button id="receive" class="button mx-auto mt-5" :class="ui.address ? 'secondary' : 'primary'" :disabled="ui.busy"><Plus :size="18" aria-hidden="true" /> {{ ui.address ? 'Reserve another address' : 'Reserve a fresh address' }}</button>
       </section>
