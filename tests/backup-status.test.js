@@ -11,12 +11,11 @@ test('backup coverage checks purse identity, both branches and retirement histor
   assert.equal(checkCoverage({ ...current, next: [4, 2], retired: ['other', 'old address'] }, current), 'current');
 });
 
-test('download is distinct from a verified file and activity makes both stale', () => {
-  assert.equal(backupStatus({}, 0), 'new');
+test('a successful check stays green across local changes and newer downloads', () => {
+  assert.equal(backupStatus({}), 'new');
   const exported = { revision: 0, at: 1 };
   const checked = { revision: 0, at: 2 };
-  assert.equal(backupStatus({ exported }, 0), 'exported');
-  assert.equal(backupStatus({ exported, checked }, 0), 'checked');
-  assert.equal(backupStatus({ exported, checked }, 1), 'older');
-  assert.equal(backupStatus({ exported: { revision: 1 }, checked }, 1), 'exported');
+  assert.equal(backupStatus({ exported }), 'exported');
+  assert.equal(backupStatus({ exported, checked }), 'checked');
+  assert.equal(backupStatus({ exported: { at: 3 }, checked }), 'checked');
 });

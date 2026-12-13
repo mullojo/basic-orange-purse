@@ -41,17 +41,17 @@ detect off-chain public-key disclosure.
 4. Send another small Testnet4 deposit to that same retired address.
    Refresh and confirm it appears in the exposed balance. Reserve a new
    receive address and verify it differs from the retired one.
-5. Wait for the change output and late deposit to confirm. Export again.
+5. Wait for the change output and late deposit to confirm. Use the backup
+   from step 1 to verify that restore can find funds at later addresses.
    In a separate browser profile with an empty purse, try restoring with
    an incorrect passphrase. Verify that the app still offers to create or
    restore a purse. Retry with the correct passphrase and enroll a passkey
-   after discovery.
+   after the progress indicator reaches all 500 addresses.
 6. Verify the restored receive and change balances. In **Send**, enter
    one fresh destination address by itself. Review the sweep and check
    that it consumes the observed confirmed funds and creates no change.
-   Keep only one active copy when spending. In another empty profile,
-   repeat with the older backup from step 1 and confirm that the used
-   change address is rediscovered.
+   Keep only one active copy when spending. Confirm that the old backup
+   rediscovered the change address and the late deposit.
 
 Use test sats throughout. Record browser and passkey provider, commit, date,
 transaction IDs, and actual results beside the expected results. Do not

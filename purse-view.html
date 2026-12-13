@@ -21,8 +21,8 @@
       <div v-show="ui.ready">
         <div v-show="!ui.hasWallet" class="setup-box">
           <div class="segmented" aria-label="Purse setup">
-            <button type="button" :aria-pressed="ui.setup === 'create'" @click="ui.setup = 'create'">Create purse</button>
-            <button type="button" :aria-pressed="ui.setup === 'restore'" @click="ui.setup = 'restore'">Restore backup</button>
+            <button type="button" :aria-pressed="ui.setup === 'create'" :disabled="ui.busy" @click="ui.setup = 'create'">Create purse</button>
+            <button type="button" :aria-pressed="ui.setup === 'restore'" :disabled="ui.busy" @click="ui.setup = 'restore'">Restore backup</button>
           </div>
           <form id="create" v-show="ui.setup === 'create'" class="space-y-4" :aria-busy="ui.busy">
             <label>Recovery passphrase <input name="passphrase" type="password" minlength="16" maxlength="512" autocomplete="new-password" placeholder="At least 16 characters" required :disabled="ui.busy"></label>
@@ -33,7 +33,11 @@
           <form id="restore" v-show="ui.setup === 'restore'" class="space-y-4" :aria-busy="ui.busy">
             <label>Phase 1 encrypted backup <input name="file" type="file" accept=".json,application/json" required :disabled="ui.busy"></label>
             <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required :disabled="ui.busy"></label>
-            <p class="help">Restore scans Testnet4 for your funds and enrolls a passkey on this device.</p>
+            <p class="help">Restore checks every supported receive and change address on Testnet4 before setting up a passkey. The scan can take a few minutes.</p>
+            <div v-if="ui.restoreScanned !== null">
+              <label for="restore-progress" class="help">{{ ui.restoreScanned }} of {{ restoreTotal }} addresses checked</label>
+              <progress id="restore-progress" class="w-full accent-orange-600" :value="ui.restoreScanned" :max="restoreTotal"></progress>
+            </div>
             <button class="button primary w-full" :disabled="ui.busy"><Upload :size="18" aria-hidden="true" /> Check and restore</button>
           </form>
         </div>
@@ -69,9 +73,8 @@
         <section v-if="ui.backupStatus !== 'checked'" class="recovery-card" aria-labelledby="recovery-title">
           <span class="signal amber"><ShieldAlert :size="19" aria-hidden="true" /></span>
           <div>
-            <h2 id="recovery-title">{{ { new: 'Make a recovery backup', exported: 'Check your saved backup', older: 'Update your backup' }[ui.backupStatus] }}</h2>
+            <h2 id="recovery-title">{{ ui.backupStatus === 'exported' ? 'Check your saved backup' : 'Make a recovery backup' }}</h2>
             <p v-if="ui.backupStatus === 'exported'">Open the saved file with your recovery passphrase.</p>
-            <p v-else-if="ui.backupStatus === 'older'">Your purse records have changed since the last backup step.</p>
             <p v-else>Keep an encrypted copy you can access if you lose this device.</p>
           </div>
           <button class="button secondary" :disabled="ui.busy" @click="navigate('backup')">
@@ -198,7 +201,7 @@
           </span>
           <h1 id="backup-title" tabindex="-1">{{ ui.backupStatus === 'checked' ? 'Backup checked' : 'Back up your purse' }}</h1>
           <template v-if="ui.backupStatus === 'checked'">
-            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase and covers your current purse records.</span></p>
+            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase. Restore can find Testnet4 funds sent to new addresses from this purse.</span></p>
             <p class="help">Checked {{ dateLabel(ui.checkedAt) }}</p>
           </template>
           <p v-else>You’ll need the encrypted file and your recovery passphrase to restore on another device.</p>
@@ -210,7 +213,8 @@
           <span>{{ ui.message }}</span>
         </p>
         <details id="backup-guide" class="disclosure" :open="ui.backupStatus !== 'checked'">
-          <summary>Export and storage options</summary>
+          <summary>{{ ui.backupStatus === 'checked' ? 'Export a newer copy (optional)' : 'Export and storage options' }}</summary>
+          <p v-if="ui.backupStatus === 'checked'" class="help mt-2">Export again anytime to save local records, like unpaid receive addresses you’ve shared.</p>
           <ol class="backup-steps mt-3">
             <li>
               <span class="signal amber"><KeyRound :size="19" aria-hidden="true" /></span>
@@ -236,7 +240,7 @@
         </details>
         <details class="disclosure mt-3">
           <summary>Moving to another device?</summary>
-          <p class="help mt-2">Check a fresh copy here first. On the other device, open an empty purse, choose Restore backup, and enroll a passkey. Confirm the expected funds appear and review a sweep to a fresh purse before clearing the original browser.</p>
+          <p class="help mt-2">On the other device, open an empty purse, choose Restore backup, and enroll a passkey. Confirm the expected funds appear and review a sweep to a fresh purse before clearing the original browser.</p>
         </details>
       </section>
     </div>

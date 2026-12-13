@@ -6,9 +6,8 @@ export function checkCoverage(saved, current) {
     current.retired.every(address => retired.has(address)) ? 'current' : 'older';
 }
 
-export function backupStatus(progress, revision) {
-  if (progress.checked?.revision === revision) return 'checked';
-  if (progress.exported?.revision === revision) return 'exported';
-  if (progress.checked || progress.exported) return 'older';
+export function backupStatus(progress) {
+  if (progress.checked) return 'checked';
+  if (progress.exported) return 'exported';
   return 'new';
 }

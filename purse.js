@@ -26,7 +26,7 @@ const ui = reactive({
   ready: false, hasWallet: false, open: false, recovered: false, busy: false,
   setup: 'create', screen: 'home', sendMode: 'single', message: '', messageScreen: null, messageTone: 'info',
   address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
-  activity: [], activityError: false, activityLimit: 6,
+  activity: [], activityError: false, activityLimit: 6, restoreScanned: null,
   watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
 const reviewEl = ref(null);
@@ -74,14 +74,14 @@ async function changeMode(mode) {
 }
 function updateBackupStatus() {
   const progress = record?.backupProgress ?? {};
-  ui.backupStatus = backupStatus(progress, record?.backupRevision ?? 0);
+  ui.backupStatus = backupStatus(progress);
   ui.checkedAt = progress.checked?.at ?? null;
   ui.exportedAt = progress.exported?.at ?? null;
 }
 const dateLabel = timestamp => new Date(timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 async function rememberBackup(kind) {
-  const saved = { at: Date.now(), revision: record.backupRevision ?? 0 };
+  const saved = { at: Date.now() };
   const updated = { ...record, backupProgress: { ...record.backupProgress, [kind]: saved } };
   await access('readwrite', updated);
   record = updated;
@@ -112,9 +112,7 @@ function access(mode, value) {
   });
 }
 async function saveWallet(wallet, key = session.key) {
-  const updated = {
-    ...record, vault: encryptWallet(key, wallet), backupRevision: (record.backupRevision ?? 0) + 1
-  };
+  const updated = { ...record, vault: encryptWallet(key, wallet) };
   await access('readwrite', updated);
   record = updated;
   session.wallet = wallet;
@@ -207,24 +205,38 @@ async function passkeyUnlock() {
   try { return open(wrappingKey, envelope.box); }
   finally { wrappingKey.fill(0); }
 }
-async function initializeWallet(wallet, key, recovery, existing = undefined) {
+async function initializeWallet(wallet, key, recovery, { existing, restoredGroups } = {}) {
   const passkey = await enroll(key);
   const updated = { ...existing, profile: PROFILE, vault: encryptWallet(key, wallet), recovery, passkey };
+  if (restoredGroups) updated.backupProgress = { checked: { at: Date.now() } };
   await access('readwrite', updated);
   record = updated;
   session = { wallet, key };
   show();
-  await refresh();
+  if (restoredGroups) {
+    snapshot = restoredGroups;
+    draw(snapshot);
+    await loadActivity(snapshot);
+  } else {
+    await refresh();
+  }
 }
 
 async function request(path, asText = false, options = {}) {
   const response = await fetch(API + path, { ...options, cache: 'no-store', signal: options.signal ?? AbortSignal.timeout(15_000) });
+  if (response.status === 429) throw new Error('Testnet4 is limiting requests. Wait a few minutes and try again.');
   if (!response.ok) throw new Error(`Testnet4 service returned HTTP ${response.status}.`);
   return asText ? response.text() : response.json();
 }
-async function inspect(entry, retired) {
+async function inspect(entry, retired, discovery = false) {
   const path = '/address/' + entry.address;
-  const [coins, meta] = await Promise.all([request(path + '/utxo'), request(path)]);
+  const [meta, initialCoins] = await Promise.all([request(path), discovery ? null : request(path + '/utxo')]);
+  const stats = [meta.chain_stats, meta.mempool_stats];
+  const fields = ['tx_count', 'spent_txo_count', 'funded_txo_count', 'funded_txo_sum', 'spent_txo_sum'];
+  const valid = stats.every(s => fields.every(k => Number.isSafeInteger(s?.[k]) && s[k] >= 0));
+  if (!valid) throw new Error('Testnet4 history is incomplete or inconsistent. Refresh and try again.');
+  const hasHistory = stats.some(s => fields.some(k => s[k] > 0));
+  const coins = discovery ? (hasHistory ? await request(path + '/utxo') : []) : initialCoins;
   if (!Array.isArray(coins) || coins.length > 500) throw new Error('Unexpected coin list.');
   const unique = new Set();
   const checked = coins.map(c => {
@@ -235,9 +247,7 @@ async function inspect(entry, retired) {
     unique.add(outpoint(coin));
     return coin;
   });
-  const stats = [meta.chain_stats, meta.mempool_stats];
-  const valid = stats.every(s => ['tx_count', 'spent_txo_count', 'funded_txo_count', 'funded_txo_sum', 'spent_txo_sum'].every(k => Number.isSafeInteger(s?.[k]) && s[k] >= 0));
-  const consistent = valid && stats.reduce((n, s) => n + s.funded_txo_count - s.spent_txo_count, 0) === checked.length &&
+  const consistent = stats.reduce((n, s) => n + s.funded_txo_count - s.spent_txo_count, 0) === checked.length &&
     stats.reduce((n, s) => n + s.funded_txo_sum - s.spent_txo_sum, 0) === checked.reduce((n, c) => n + c.sats, 0);
   if (!consistent) throw new Error('Testnet4 history is incomplete or inconsistent. Refresh and try again.');
   return {
@@ -247,29 +257,18 @@ async function inspect(entry, retired) {
   };
 }
 
-async function scan(entries, retired) {
+async function scan(entries, retired, onProgress) {
   const groups = [];
   for (let i = 0; i < entries.length; i += 6) {
-    groups.push(...await Promise.all(entries.slice(i, i + 6).map(entry => inspect(entry, retired.has(entry.address)))));
-  }
-  return groups;
-}
-async function discover(wallet) {
-  const recovered = structuredClone(wallet);
-  for (const branch of [0, 1]) {
-    let gap = 0;
-    for (let index = 0; index < MAX_ADDRESSES && (index < recovered.next[branch] || gap < 20); index++) {
-      const entry = entryFor(wallet.seed, branch, index);
-      const group = await inspect(entry, false);
-      gap = group.used ? 0 : gap + 1;
-      if (group.used) recovered.next[branch] = Math.max(index + 1, recovered.next[branch]);
-      if (group.exposure === 'exposed' && !recovered.retired.includes(entry.address)) recovered.retired.push(entry.address);
+    const started = Date.now();
+    groups.push(...await Promise.all(entries.slice(i, i + 6).map(entry => inspect(entry, retired.has(entry.address), Boolean(onProgress)))));
+    if (onProgress) {
+      onProgress(groups.length);
+      // Pace the full recovery scan against the public API's rate limits.
+      if (groups.length < entries.length) await new Promise(resolve => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - started))));
     }
   }
-  // A stale copy cannot know every address issued since it was exported.
-  // Recovery sends everything to another purse and generates no change.
-  recovered.recovered = true;
-  return recovered;
+  return groups;
 }
 function draw(groups) {
   const totals = { concealed: 0, exposed: 0 };
@@ -390,7 +389,7 @@ createApp({
   components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Copy,
     Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
     ShieldCheck, Upload, Wallet },
-  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl })
+  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl, restoreTotal: 2 * MAX_ADDRESSES })
 }).mount('#app');
 
 $('create').addEventListener('submit', run(async (event, data) => {
@@ -408,18 +407,26 @@ $('restore').addEventListener('submit', run(async (event, data) => {
   const file = data.get('file');
   form.reset();
   const backup = await readBackup(file);
-  status('Authenticating the backup and scanning Testnet4…');
+  status('Opening your encrypted backup…');
   const { key, wallet } = await restoreBackup(backup, data.get('passphrase'));
   try {
-    await initializeWallet(await discover(wallet), key, backup.recovery);
+    status('Scanning all receive and change addresses on Testnet4…');
+    ui.restoreScanned = 0;
+    const restored = await discoverWallet(wallet, (entries, retired) => scan(entries, retired, count => { ui.restoreScanned = count; }));
+    ui.restoreScanned = null;
+    status('Scan complete. Set up a passkey to finish restoring.');
+    await initializeWallet(restored.wallet, key, backup.recovery, { restoredGroups: restored.groups });
     if (snapshot) status('Backup restored. Sweep recovered funds to a fresh purse.', 'success');
-  } finally { if (!session) key.fill(0); }
+  } finally {
+    ui.restoreScanned = null;
+    if (!session) key.fill(0);
+  }
 }));
 $('recover-access').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget, passphrase = data.get('passphrase');
   form.reset();
   const { key, wallet } = await restoreBackup(record, passphrase);
-  try { await initializeWallet(wallet, key, record.recovery, record); }
+  try { await initializeWallet(wallet, key, record.recovery, { existing: record }); }
   finally { if (!session) key.fill(0); }
 }));
 $('unlock').addEventListener('click', run(async () => {
@@ -444,7 +451,7 @@ $('receive').addEventListener('click', run(async () => {
       errorCorrectionLevel: 'M', margin: 4, scale: 6, color: { dark: '#311a16', light: '#ffffff' }
     });
     ui.qr = true;
-    status('Fresh receive address reserved. Update your encrypted backup.');
+    status('Fresh receive address ready.');
   } catch {
     status('QR code unavailable. You can still copy the fresh receive address.', 'error');
   }
@@ -479,13 +486,9 @@ $('check-backup').addEventListener('submit', run(async (event, data) => {
   try {
     const result = checkCoverage(verified.wallet, session.wallet);
     if (result === 'different') throw new Error('This backup belongs to a different purse.');
-    if (result === 'older') {
-      status('This backup opens, but newer address or retirement records are missing. Export and check a fresh copy.', 'info', 'backup');
-      return;
-    }
     await rememberBackup('checked');
     $('check-backup-panel').open = false;
-    status('');
+    status(result === 'older' ? 'This backup can restore your Testnet4 funds. A fresh export is optional if you want to save your latest purse records.' : '', 'success', 'backup');
     await nextTick();
     $('backup-guide').open = false;
     $('backup-title').focus();
@@ -551,7 +554,7 @@ $('broadcast').addEventListener('click', run(async () => {
     ui.lastBroadcast = tx.id;
     $('send').reset();
     await refresh();
-    status(`Testnet4 accepted ${tx.id}. Export an updated backup.${snapshot ? '' : ' Exposure is unknown until the next successful refresh.'}`, snapshot ? 'success' : 'info');
+    status(`Testnet4 accepted ${tx.id}.${snapshot ? '' : ' Exposure is unknown until the next successful refresh.'}`, snapshot ? 'success' : 'info');
   } finally { key.fill(0); }
 }));
 

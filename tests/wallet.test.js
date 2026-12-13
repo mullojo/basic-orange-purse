@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Transaction } from '@scure/btc-signer';
 import {
-  PROFILE, buildTransaction, derive, encryptWallet, entryFor, newWallet,
+  MAX_ADDRESSES, PROFILE, buildTransaction, derive, discoverWallet, encryptWallet, entryFor, newWallet,
   planPayment, random, recipientFor, reserve, restoreBackup, sweepPayment, wrapRecovery
 } from '../wallet.js';
 
@@ -10,6 +10,27 @@ const seed = '01'.repeat(32);
 const receive = entryFor(seed, 0, 0);
 const change = entryFor(seed, 1, 0);
 const recipient = recipientFor(entryFor('02'.repeat(32), 0, 0).address, 5000);
+
+test('restore discovers funds near the end of both branches from an older backup', async () => {
+  const saved = { seed, next: [1, 0], retired: [receive.address] };
+  const recovered = await discoverWallet(saved, async (entries, retired) => {
+    assert.equal(entries.length, 2 * MAX_ADDRESSES);
+    assert.equal(new Set(entries.map(entry => entry.address)).size, 2 * MAX_ADDRESSES);
+    assert.ok(retired.has(receive.address));
+    return entries.map(entry => {
+      const used = entry.index === MAX_ADDRESSES - 1 - entry.branch;
+      const exposure = retired.has(entry.address) || (used && entry.branch === 0) ? 'exposed' : 'concealed';
+      return { entry, used, exposure, coins: used ? [{ sats: 5000 }] : [] };
+    });
+  });
+  assert.deepEqual(saved.next, [1, 0]);
+  assert.deepEqual(saved.retired, [receive.address]);
+  assert.deepEqual(recovered.wallet.next, [MAX_ADDRESSES, MAX_ADDRESSES - 1]);
+  assert.equal(recovered.wallet.recovered, true);
+  assert.deepEqual(recovered.wallet.retired, [receive.address, entryFor(seed, 0, MAX_ADDRESSES - 1).address]);
+  assert.deepEqual(recovered.groups.filter(group => group.coins.length).map(group => group.entry.branch), [0, 1]);
+  assert.equal(recovered.groups.length, 2 * MAX_ADDRESSES - 1);
+});
 
 function funding() {
   const tx = new Transaction();

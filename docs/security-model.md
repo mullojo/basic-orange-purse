@@ -37,11 +37,13 @@ fresh purse.
 ## Recovery and discovery
 
 The recovery card records when the browser requested a download and when
-a selected file last passed a local check. The check verifies the passphrase,
-purse identity, reserved address counts, and retirement records. It stores
-only the progress dates and revision locally. A new reservation or retirement
-prompts the user to update the copy. Checking a file does not verify cloud
-sync, run chain discovery, or rehearse passkey setup on another device.
+a selected file last passed a local check or completed restore. A local
+check authenticates the file and verifies it belongs to this purse. It also
+compares the saved address counters and retirement records and can report
+when local records are newer. The browser stores the progress dates.
+A new reservation or retirement leaves the checked status in place.
+Check cloud access separately and use Restore backup for chain discovery
+and passkey setup on another device.
 
 Save the app-encrypted file in a private iCloud Drive or Dropbox folder,
 or on an encrypted backup drive. Keep the unique recovery passphrase in
@@ -52,11 +54,17 @@ avoid keeping both recovery items in the same account where practical.
 A file restore needs an empty local vault, the recovery passphrase, a
 reachable Testnet4 API, and a PRF-capable passkey for enrollment. Restore
 authenticates and validates the wallet state before saving it. The scanner
-checks through the saved reservation count and continues until it reaches
-20 consecutive unused addresses or the 250-address cap on each branch.
-A stale backup can miss later funds beyond that unused gap. A chain scan
-also cannot recover the record of an unpaid address handed out after the
-backup. Export a fresh copy after reserving receive or change addresses.
+checks every supported index (0–249) on both branches, including addresses
+beyond the saved reservation counts and across any unused gap. It queries
+address history for every candidate and validates the coin list for addresses
+with observed activity. If a lookup fails, restore stops before saving the
+purse. A full scan can take a few minutes.
+
+New exports are optional for preserving local records the chain cannot
+reconstruct, such as unpaid addresses shared after the last export or keys
+retired locally after an unsuccessful broadcast. If a payment arrives after
+restore at an address absent from the saved records and the initial scan,
+another full restore can discover it.
 
 A restored purse cannot issue new receive addresses. Its sweep sends all
 observed funds minus the fee to one external destination, with no change.

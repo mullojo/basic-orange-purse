@@ -50,6 +50,21 @@ export function validateWallet(wallet) {
 export function entriesFor(wallet) {
   return wallet.next.flatMap((count, branch) => Array.from({ length: count }, (_, index) => entryFor(wallet.seed, branch, index)));
 }
+export async function discoverWallet(wallet, scan) {
+  const entries = entriesFor({ seed: wallet.seed, next: [MAX_ADDRESSES, MAX_ADDRESSES] });
+  const retired = new Set(wallet.retired);
+  const groups = await scan(entries, retired);
+  const next = [...wallet.next];
+  for (const { entry, used, exposure } of groups) {
+    if (used) next[entry.branch] = Math.max(next[entry.branch], entry.index + 1);
+    if (exposure === 'exposed') retired.add(entry.address);
+  }
+  // Only show reserved or discovered addresses in the restored purse.
+  return {
+    wallet: { ...wallet, next, retired: [...retired], recovered: true },
+    groups: groups.filter(({ entry }) => entry.index < next[entry.branch])
+  };
+}
 export function reserve(wallet, branch) {
   const entry = entryFor(wallet.seed, branch, wallet.next[branch]);
   wallet.next[branch]++;

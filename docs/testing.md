@@ -10,6 +10,7 @@ test and build commands on Node.js 24.
 | Invalid or incomplete inputs | Planning skips a key group with a pending coin, and an altered previous-output amount fails signing. |
 | Recovery sweep | The signed fixture spends to one destination with no change. Mainnet destination validation fails. |
 | Backup authentication | Encrypted state preserves receive and change reservations and retirement. Incorrect passphrases, mismatched profiles, and altered ciphertext fail. |
+| Full restore discovery | A simulated scan finds funds near the end of both 250-address branches from an older backup and preserves saved retirement records. |
 
 The automated tests do not contact Testnet4 or exercise browser passkeys.
 Use the [Phase 1 Testnet4 demonstration](phase-1.md#live-testnet4-demonstration)
@@ -23,6 +24,10 @@ disposable purse to check the balance, Receive QR and Copy, Single, Batch,
 and Sweep forms, and Backup. Check that switching send modes clears a pending
 review, and locking clears the visible receive address and review. Check these
 screens at a narrow viewport as well as desktop.
+
+Check a saved backup, generate another receive address, and confirm the
+green backup badge stays visible on the home screen. Recheck the original
+file and confirm that a newer export is offered as optional.
 
 
 For the receive watcher, reserve a fresh address and keep the purse open in
