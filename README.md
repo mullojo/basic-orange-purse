@@ -7,7 +7,7 @@ It keeps one signing root on your device and uses native SegWit to conceal
 fresh public keys while funds are held. When you spend, the purse shows which
 keys will become public and tries to move every coin they control together.
 
-**v0.2.0 · Phase 1 · Local 1-of-1 · Testnet4 only**
+**v0.2.1 · Phase 1 · Local 1-of-1 · Testnet4 only**
 
 ### [Try Basic Orange Purse in your browser ↗](https://mullojo.github.io/basic-orange-purse/)
 
@@ -136,7 +136,7 @@ describe security capabilities. The app's release version is tracked separately.
 
 | Stage | Direction | Progress |
 | --- | --- | --- |
-| **Q1 · Basic Orange Purse** | Reduce long-lived key exposure under existing Bitcoin rules. | **v0.2.0 Testnet4 prototype.** BIP84 fresh receive and change, exposure-aware sending, retirement tracking, and encrypted recovery are implemented. Complete the funded restore-and-spend demo and validate transactions and fees against Bitcoin Core. P2WSH, hardened key derivation, PSBT, and regtest/signet integration remain roadmap items. |
+| **Q1 · Basic Orange Purse** | Reduce long-lived key exposure under existing Bitcoin rules. | **v0.2.1 Testnet4 prototype.** BIP84 fresh receive and change, exposure-aware sending, retirement tracking, and encrypted recovery are implemented. Complete the funded restore-and-spend demo and validate transactions and fees against Bitcoin Core. P2WSH, hardened key derivation, PSBT, and regtest/signet integration remain roadmap items. |
 | **Q2 · Orange Purse + Satellite** | Add an independent signer, recovery and monitoring, and post-quantum protection for browser-to-Satellite pairing and authorization. | **Planned.** Prove recovery and isolation between signers. Bitcoin spending still follows classical consensus rules. |
 | **Q3 · Orange Purse PQ3** | Demonstrate consensus-enforced post-quantum spending on an experimental Bitcoin network. | **Research.** Prove that upgraded nodes reject spends missing the required post-quantum authorization, including fallback paths. |
 | **Q4 · Orange Purse PQ4 + Orange Grid** | Extend post-quantum protections across spending, recovery, communication, and Grid settlement and exit. | **Long-term target.** Requires end-to-end validation and independent review. Bitcoin mainnet use depends on consensus support. |

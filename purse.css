@@ -29,6 +29,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .topbar { margin: 0 0 1rem; }
 .brand { display: flex; align-items: center; gap: .65rem; color: #2a130b; font-weight: 820; letter-spacing: -.025em; }
 .brand-icon { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: .85rem; background: #fff4ea; color: var(--orange); }
+.build-version { display: block; font-size: .7rem; font-weight: 650; letter-spacing: 0; }
 .network { display: inline-flex; gap: .45rem; align-items: center; background: #2b170e; color: #fff1de; padding: .45rem .7rem; border-radius: 999px; font-size: .79rem; font-weight: 750; }
 .network span { width: .45rem; height: .45rem; border-radius: 50%; background: #ffb86b; }
 .card { overflow: hidden; border-radius: clamp(1.35rem, 6vw, 2.35rem); padding: clamp(1.15rem, 5vw, 2.5rem); background: #fff; box-shadow: 0 24px 65px #8c220a47, 0 3px 10px #8c220a25; }

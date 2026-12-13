@@ -57,8 +57,10 @@ authenticates and validates the wallet state before saving it. The scanner
 checks every supported index (0–249) on both branches, including addresses
 beyond the saved reservation counts and across any unused gap. It queries
 address history for every candidate and validates the coin list for addresses
-with observed activity. If a lookup fails, restore stops before saving the
-purse. A full scan can take a few minutes.
+with observed activity. Restore spaces requests at least 1.5 seconds apart
+and slows down after transient errors. The scan takes at least 12 minutes.
+If the service remains unavailable after retrying, restore stops before
+saving the purse.
 
 New exports are optional for preserving local records the chain cannot
 reconstruct, such as unpaid addresses shared after the last export or keys

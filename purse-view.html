@@ -1,6 +1,9 @@
 <main class="shell">
   <header class="topbar">
-    <div class="brand"><span class="brand-icon"><Wallet :size="21" aria-hidden="true" /></span> Basic Orange Purse</div>
+    <div class="brand">
+      <span class="brand-icon"><Wallet :size="21" aria-hidden="true" /></span>
+      <div>Basic Orange Purse <small class="build-version">{{ buildVersion }}</small></div>
+    </div>
     <span class="network"><span></span> Testnet4</span>
   </header>
 
@@ -33,7 +36,7 @@
           <form id="restore" v-show="ui.setup === 'restore'" class="space-y-4" :aria-busy="ui.busy">
             <label>Phase 1 encrypted backup <input name="file" type="file" accept=".json,application/json" required :disabled="ui.busy"></label>
             <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required :disabled="ui.busy"></label>
-            <p class="help">Restore checks every supported receive and change address on Testnet4 before setting up a passkey. The scan can take a few minutes.</p>
+            <p class="help">Keep this screen open while restore scans all receive and change addresses. A full scan takes at least 12 minutes and may pause if the Testnet4 service is busy.</p>
             <div v-if="ui.restoreScanned !== null">
               <label for="restore-progress" class="help">{{ ui.restoreScanned }} of {{ restoreTotal }} addresses checked</label>
               <progress id="restore-progress" class="w-full accent-orange-600" :value="ui.restoreScanned" :max="restoreTotal"></progress>

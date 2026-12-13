@@ -41,3 +41,10 @@ For the installed app, check the manifest and icons at the GitHub Pages URL.
 Install from a supported browser, reopen online, then turn off the connection
 and reload to check the offline message. Check the public share URL in a
 preview-capable service after deployment.
+
+For deployment testing, read the version below **Basic Orange Purse** in
+the upper left. GitHub Actions supplies the workflow run number and attempt
+for every Pages build. The release version comes from `package.json`.
+After Pages deploys, reload the browser or reopen the installed app online
+and confirm that the label matches the new run. An already-open purse can
+finish its current operation before reloading.

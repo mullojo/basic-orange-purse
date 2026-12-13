@@ -227,31 +227,16 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function request(path, asText = false, options = {}) {
   const response = await fetch(API + path, { ...options, cache: 'no-store', signal: options.signal ?? AbortSignal.timeout(15_000) });
-  if (response.status === 429) throw new Error('Testnet4 is limiting requests. Wait a few minutes and try again.');
+  if (response.status === 429) {
+    throw Object.assign(new Error('Testnet4 is limiting requests. Wait a few minutes and try again.'), { status: 429 });
+  }
   if (!response.ok) throw Object.assign(new Error(`Testnet4 service returned HTTP ${response.status}.`), { status: response.status });
   return asText ? response.text() : response.json();
 }
 
-async function discoveryRequest(path) {
-  for (const retryDelay of [1000, 3000, null]) {
-    try { return await request(path); }
-    catch (error) {
-      const connectionFailed = error instanceof TypeError || error.name === 'TimeoutError';
-      const serviceUnavailable = [500, 502, 503, 504].includes(error.status);
-      if (retryDelay !== null && (connectionFailed || serviceUnavailable)) {
-        await wait(retryDelay);
-      } else if (connectionFailed) {
-        throw new Error('Could not reach mempool.space. Check your connection and keep the app open during restore.');
-      } else {
-        throw error;
-      }
-    }
-  }
-}
-
-async function inspect(entry, retired, discovery = false) {
+async function inspect(entry, retired, discoveryRequest) {
   const path = '/address/' + entry.address;
-  const [meta, initialCoins] = discovery
+  const [meta, initialCoins] = discoveryRequest
     ? [await discoveryRequest(path), null]
     : await Promise.all([request(path), request(path + '/utxo')]);
   const stats = [meta.chain_stats, meta.mempool_stats];
@@ -259,7 +244,7 @@ async function inspect(entry, retired, discovery = false) {
   const valid = stats.every(s => fields.every(k => Number.isSafeInteger(s?.[k]) && s[k] >= 0));
   if (!valid) throw new Error('Testnet4 history is incomplete or inconsistent. Refresh and try again.');
   const hasHistory = stats.some(s => fields.some(k => s[k] > 0));
-  const coins = discovery ? (hasHistory ? await discoveryRequest(path + '/utxo') : []) : initialCoins;
+  const coins = discoveryRequest ? (hasHistory ? await discoveryRequest(path + '/utxo') : []) : initialCoins;
   if (!Array.isArray(coins) || coins.length > 500) throw new Error('Unexpected coin list.');
   const unique = new Set();
   const checked = coins.map(c => {
@@ -280,23 +265,48 @@ async function inspect(entry, retired, discovery = false) {
   };
 }
 
-async function scan(entries, retired, onProgress) {
+async function scan(entries, retired) {
   const groups = [];
   for (let i = 0; i < entries.length; i += 6) {
-    const started = Date.now();
-    const pending = entries.slice(i, i + 6).map(entry => inspect(entry, retired.has(entry.address), Boolean(onProgress)));
-    if (onProgress) {
-      const results = await Promise.allSettled(pending);
-      const successful = results.filter(result => result.status === 'fulfilled');
-      groups.push(...successful.map(result => result.value));
-      onProgress(groups.length);
-      const failure = results.find(result => result.status === 'rejected');
-      if (failure) throw new Error(`Restore stopped after checking ${groups.length} of ${entries.length} addresses. ${failure.reason.message}`);
-      // Pace the full recovery scan against the public API's rate limits.
-      if (groups.length < entries.length) await wait(Math.max(0, 1000 - (Date.now() - started)));
-    } else {
-      groups.push(...await Promise.all(pending));
+    groups.push(...await Promise.all(entries.slice(i, i + 6).map(entry => inspect(entry, retired.has(entry.address)))));
+  }
+  return groups;
+}
+
+async function scanForRestore(entries, retired) {
+  const groups = [];
+  let interval = 1500;
+  let lastStarted = Date.now() - interval;
+
+  // Serialize both address and coin requests through the same pacing and cooldown.
+  async function discoveryRequest(path) {
+    for (const cooldown of [20_000, 60_000, null]) {
+      await wait(Math.max(0, lastStarted + interval - Date.now()));
+      lastStarted = Date.now();
+      try { return await request(path); }
+      catch (error) {
+        // A 429 without CORS headers surfaces as a TypeError in the browser.
+        const blocked = error instanceof TypeError || error.status === 429;
+        const retryable = blocked || error.name === 'TimeoutError' || [500, 502, 503, 504].includes(error.status);
+        if (!retryable) throw error;
+        if (cooldown === null) {
+          throw new Error('Mempool.space is limiting requests or unavailable. Wait a few minutes and try again.');
+        }
+        interval = Math.min(interval * 2, 6000);
+        status('Waiting for mempool.space before continuing the scan…');
+        await wait(cooldown);
+        status('Scanning all receive and change addresses on Testnet4…');
+      }
     }
+  }
+
+  try {
+    for (const entry of entries) {
+      groups.push(await inspect(entry, retired.has(entry.address), discoveryRequest));
+      ui.restoreScanned = groups.length;
+    }
+  } catch (error) {
+    throw new Error(`Restore stopped after checking ${groups.length} of ${entries.length} addresses. ${error.message}`);
   }
   return groups;
 }
@@ -419,7 +429,8 @@ createApp({
   components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Copy,
     Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
     ShieldCheck, Upload, Wallet },
-  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl, restoreTotal: 2 * MAX_ADDRESSES })
+  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl,
+    buildVersion: __PURSE_BUILD_VERSION__, restoreTotal: 2 * MAX_ADDRESSES })
 }).mount('#app');
 
 $('create').addEventListener('submit', run(async (event, data) => {
@@ -442,7 +453,7 @@ $('restore').addEventListener('submit', run(async (event, data) => {
   try {
     status('Scanning all receive and change addresses on Testnet4…');
     ui.restoreScanned = 0;
-    const restored = await discoverWallet(wallet, (entries, retired) => scan(entries, retired, count => { ui.restoreScanned = count; }));
+    const restored = await discoverWallet(wallet, scanForRestore);
     ui.restoreScanned = null;
     status('Scan complete. Set up a passkey to finish restoring.');
     await initializeWallet(restored.wallet, key, backup.recovery, { restoredGroups: restored.groups });
