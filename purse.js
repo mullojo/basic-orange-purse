@@ -223,21 +223,43 @@ async function initializeWallet(wallet, key, recovery, { existing, restoredGroup
   }
 }
 
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 async function request(path, asText = false, options = {}) {
   const response = await fetch(API + path, { ...options, cache: 'no-store', signal: options.signal ?? AbortSignal.timeout(15_000) });
   if (response.status === 429) throw new Error('Testnet4 is limiting requests. Wait a few minutes and try again.');
-  if (!response.ok) throw new Error(`Testnet4 service returned HTTP ${response.status}.`);
+  if (!response.ok) throw Object.assign(new Error(`Testnet4 service returned HTTP ${response.status}.`), { status: response.status });
   return asText ? response.text() : response.json();
 }
+
+async function discoveryRequest(path) {
+  for (const retryDelay of [1000, 3000, null]) {
+    try { return await request(path); }
+    catch (error) {
+      const connectionFailed = error instanceof TypeError || error.name === 'TimeoutError';
+      const serviceUnavailable = [500, 502, 503, 504].includes(error.status);
+      if (retryDelay !== null && (connectionFailed || serviceUnavailable)) {
+        await wait(retryDelay);
+      } else if (connectionFailed) {
+        throw new Error('Could not reach mempool.space. Check your connection and keep the app open during restore.');
+      } else {
+        throw error;
+      }
+    }
+  }
+}
+
 async function inspect(entry, retired, discovery = false) {
   const path = '/address/' + entry.address;
-  const [meta, initialCoins] = await Promise.all([request(path), discovery ? null : request(path + '/utxo')]);
+  const [meta, initialCoins] = discovery
+    ? [await discoveryRequest(path), null]
+    : await Promise.all([request(path), request(path + '/utxo')]);
   const stats = [meta.chain_stats, meta.mempool_stats];
   const fields = ['tx_count', 'spent_txo_count', 'funded_txo_count', 'funded_txo_sum', 'spent_txo_sum'];
   const valid = stats.every(s => fields.every(k => Number.isSafeInteger(s?.[k]) && s[k] >= 0));
   if (!valid) throw new Error('Testnet4 history is incomplete or inconsistent. Refresh and try again.');
   const hasHistory = stats.some(s => fields.some(k => s[k] > 0));
-  const coins = discovery ? (hasHistory ? await request(path + '/utxo') : []) : initialCoins;
+  const coins = discovery ? (hasHistory ? await discoveryRequest(path + '/utxo') : []) : initialCoins;
   if (!Array.isArray(coins) || coins.length > 500) throw new Error('Unexpected coin list.');
   const unique = new Set();
   const checked = coins.map(c => {
@@ -262,11 +284,18 @@ async function scan(entries, retired, onProgress) {
   const groups = [];
   for (let i = 0; i < entries.length; i += 6) {
     const started = Date.now();
-    groups.push(...await Promise.all(entries.slice(i, i + 6).map(entry => inspect(entry, retired.has(entry.address), Boolean(onProgress)))));
+    const pending = entries.slice(i, i + 6).map(entry => inspect(entry, retired.has(entry.address), Boolean(onProgress)));
     if (onProgress) {
+      const results = await Promise.allSettled(pending);
+      const successful = results.filter(result => result.status === 'fulfilled');
+      groups.push(...successful.map(result => result.value));
       onProgress(groups.length);
+      const failure = results.find(result => result.status === 'rejected');
+      if (failure) throw new Error(`Restore stopped after checking ${groups.length} of ${entries.length} addresses. ${failure.reason.message}`);
       // Pace the full recovery scan against the public API's rate limits.
-      if (groups.length < entries.length) await new Promise(resolve => setTimeout(resolve, Math.max(0, 1000 - (Date.now() - started))));
+      if (groups.length < entries.length) await wait(Math.max(0, 1000 - (Date.now() - started)));
+    } else {
+      groups.push(...await Promise.all(pending));
     }
   }
   return groups;
