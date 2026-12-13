@@ -45,8 +45,9 @@ detect off-chain public-key disclosure.
    from step 1 to verify that restore can find funds at later addresses.
    In a separate browser profile with an empty purse, try restoring with
    an incorrect passphrase. Verify that the app still offers to create or
-   restore a purse. Retry with the correct passphrase and enroll a passkey
-   after the progress indicator reaches all 500 addresses.
+   restore a purse. Retry with the correct passphrase and Quick restore.
+   Enroll a passkey after discovery. From the restored purse, run Full scan
+   and confirm that the progress indicator reaches all 500 addresses.
 6. Verify the restored receive and change balances. In **Send**, enter
    one fresh destination address by itself. Review the sweep and check
    that it consumes the observed confirmed funds and creates no change.

@@ -6,9 +6,9 @@ import {
 import QRCode from 'qrcode';
 import { summarizeActivity } from './activity.js';
 import { render } from 'purse-template';
-import { backupStatus, checkCoverage } from './backup-status.js';
+import { backupStatus, checkCoverage, quickRestoreBuffer } from './backup-status.js';
 import {
-  PROFILE, MAX_ADDRESSES, MAX_SATS, buildTransaction, bytes, decryptWallet, discoverWallet, encryptWallet,
+  PROFILE, MAX_ADDRESSES, MAX_SATS, QUICK_RESTORE_LOOKAHEAD, buildTransaction, bytes, decryptWallet, discoverWallet, encryptWallet,
   entriesFor, entryFor, newWallet, open, outpoint, passkeyKey, planPayment, random,
   recipientFor, reserve, restoreBackup, seal, sweepPayment, wrapRecovery
 } from './wallet.js';
@@ -26,7 +26,8 @@ const ui = reactive({
   ready: false, hasWallet: false, open: false, recovered: false, busy: false,
   setup: 'create', screen: 'home', sendMode: 'single', message: '', messageScreen: null, messageTone: 'info',
   address: '', addressCopied: false, qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
-  activity: [], activityError: false, activityLimit: 6, restoreScanned: null,
+  activity: [], activityError: false, activityLimit: 6, restoreScanned: null, restoreTotal: 0,
+  addressCounts: [0, 0], backupBuffer: null, quickRestored: false,
   watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
 const reviewEl = ref(null);
@@ -58,7 +59,7 @@ async function navigate(screen) {
   ui.screen = screen;
   await nextTick();
   if (screen === 'backup') {
-    $('backup-guide').open = ui.backupStatus !== 'checked';
+    $('backup-guide').open = ui.backupStatus !== 'checked' || (ui.backupBuffer !== null && ui.backupBuffer <= 0);
     $('check-backup-panel').open = ui.backupStatus === 'exported';
   }
   const title = $(screen === 'home' ? 'balance-title' : screen + '-title');
@@ -78,11 +79,13 @@ function updateBackupStatus() {
   ui.backupStatus = backupStatus(progress);
   ui.checkedAt = progress.checked?.at ?? null;
   ui.exportedAt = progress.exported?.at ?? null;
+  ui.addressCounts = session?.wallet.next ?? [0, 0];
+  ui.backupBuffer = session ? quickRestoreBuffer(progress, ui.addressCounts) : null;
 }
 const dateLabel = timestamp => new Date(timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-async function rememberBackup(kind) {
-  const saved = { at: Date.now() };
+async function rememberBackup(kind, next = session.wallet.next) {
+  const saved = { at: Date.now(), next: [...next] };
   const updated = { ...record, backupProgress: { ...record.backupProgress, [kind]: saved } };
   await access('readwrite', updated);
   record = updated;
@@ -124,6 +127,7 @@ function show() {
   ui.hasWallet = Boolean(record);
   ui.open = Boolean(session);
   ui.recovered = Boolean(session?.wallet.recovered);
+  ui.quickRestored = ui.recovered && record?.quickRestored === true;
   ui.screen = 'home';
   ui.sendMode = ui.recovered ? 'sweep' : 'single';
   updateBackupStatus();
@@ -206,10 +210,13 @@ async function passkeyUnlock() {
   try { return open(wrappingKey, envelope.box); }
   finally { wrappingKey.fill(0); }
 }
-async function initializeWallet(wallet, key, recovery, { existing, restoredGroups } = {}) {
+async function initializeWallet(wallet, key, recovery, { existing, restoredGroups, restoredFrom, quickRestored } = {}) {
   const passkey = await enroll(key);
   const updated = { ...existing, profile: PROFILE, vault: encryptWallet(key, wallet), recovery, passkey };
-  if (restoredGroups) updated.backupProgress = { checked: { at: Date.now() } };
+  if (restoredGroups) {
+    updated.backupProgress = { checked: { at: Date.now(), next: restoredFrom.next } };
+    updated.quickRestored = quickRestored;
+  }
   await access('readwrite', updated);
   record = updated;
   session = { wallet, key };
@@ -273,7 +280,7 @@ async function scan(entries, retired) {
   return groups;
 }
 
-async function scanForRestore(entries, retired) {
+async function scanForRestore(entries, retired, onProgress) {
   const groups = [];
   let interval = 1500;
   let lastStarted = Date.now() - interval;
@@ -295,7 +302,7 @@ async function scanForRestore(entries, retired) {
         interval = Math.min(interval * 2, 6000);
         status('Waiting for mempool.space before continuing the scan…');
         await wait(cooldown);
-        status('Scanning all receive and change addresses on Testnet4…');
+        status('Checking receive and change addresses on Testnet4…');
       }
     }
   }
@@ -303,7 +310,7 @@ async function scanForRestore(entries, retired) {
   try {
     for (const entry of entries) {
       groups.push(await inspect(entry, retired.has(entry.address), discoveryRequest));
-      ui.restoreScanned = groups.length;
+      onProgress(groups.length);
     }
   } catch (error) {
     throw new Error(`Restore stopped after checking ${groups.length} of ${entries.length} addresses. ${error.message}`);
@@ -430,7 +437,7 @@ createApp({
     Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
     ShieldCheck, Upload, Wallet },
   setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl,
-    buildVersion: __PURSE_BUILD_VERSION__, restoreTotal: 2 * MAX_ADDRESSES })
+    buildVersion: __PURSE_BUILD_VERSION__, quickLookahead: QUICK_RESTORE_LOOKAHEAD, fullRestoreTotal: 2 * MAX_ADDRESSES })
 }).mount('#app');
 
 $('create').addEventListener('submit', run(async (event, data) => {
@@ -446,22 +453,49 @@ $('create').addEventListener('submit', run(async (event, data) => {
 $('restore').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget;
   const file = data.get('file');
+  const full = data.get('scan') === 'full';
   form.reset();
   const backup = await readBackup(file);
   status('Opening your encrypted backup…');
   const { key, wallet } = await restoreBackup(backup, data.get('passphrase'));
   try {
-    status('Scanning all receive and change addresses on Testnet4…');
+    status('Checking receive and change addresses on Testnet4…');
     ui.restoreScanned = 0;
-    const restored = await discoverWallet(wallet, scanForRestore);
+    const restored = await discoverWallet(wallet, (entries, retired) => {
+      ui.restoreTotal = entries.length;
+      return scanForRestore(entries, retired, count => { ui.restoreScanned = count; });
+    }, { full });
     ui.restoreScanned = null;
     status('Scan complete. Set up a passkey to finish restoring.');
-    await initializeWallet(restored.wallet, key, backup.recovery, { restoredGroups: restored.groups });
-    if (snapshot) status('Backup restored. Sweep recovered funds to a fresh purse.', 'success');
+    await initializeWallet(restored.wallet, key, backup.recovery, {
+      restoredGroups: restored.groups, restoredFrom: wallet, quickRestored: ui.restoreTotal < 2 * MAX_ADDRESSES
+    });
+    if (snapshot) status('Backup restored.', 'success');
   } finally {
     ui.restoreScanned = null;
     if (!session) key.fill(0);
   }
+}));
+$('scan-restored').addEventListener('click', run(async () => {
+  if (!ui.quickRestored) return;
+  clearPlan();
+  ui.restoreScanned = 0;
+  ui.restoreTotal = 2 * MAX_ADDRESSES;
+  status('Scanning all receive and change addresses on Testnet4…');
+  try {
+    const restored = await discoverWallet(session.wallet, (entries, retired) =>
+      scanForRestore(entries, retired, count => { ui.restoreScanned = count; }));
+    const updated = { ...record, vault: encryptWallet(session.key, restored.wallet), quickRestored: false };
+    await access('readwrite', updated);
+    record = updated;
+    session.wallet = restored.wallet;
+    ui.quickRestored = false;
+    updateBackupStatus();
+    snapshot = restored.groups;
+    draw(snapshot);
+    await loadActivity(snapshot);
+    status('Full scan complete.', 'success');
+  } finally { ui.restoreScanned = null; }
 }));
 $('recover-access').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget, passphrase = data.get('passphrase');
@@ -529,9 +563,9 @@ $('check-backup').addEventListener('submit', run(async (event, data) => {
   try {
     const result = checkCoverage(verified.wallet, session.wallet);
     if (result === 'different') throw new Error('This backup belongs to a different purse.');
-    await rememberBackup('checked');
+    await rememberBackup('checked', verified.wallet.next);
     $('check-backup-panel').open = false;
-    status(result === 'older' ? 'This backup can restore your Testnet4 funds. A fresh export is optional if you want to save your latest purse records.' : '', 'success', 'backup');
+    status(result === 'older' ? 'This backup opens. Use Full scan to look beyond its Quick restore range, or export a newer copy to save your latest records.' : '', 'success', 'backup');
     await nextTick();
     $('backup-guide').open = false;
     $('backup-title').focus();

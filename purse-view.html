@@ -14,6 +14,10 @@
       <Info v-else :size="18" aria-hidden="true" />
       <span>{{ ui.message }}</span>
     </p>
+    <div v-if="ui.restoreScanned !== null" class="mb-4">
+      <label for="restore-progress" class="help">{{ ui.restoreScanned }} of {{ ui.restoreTotal }} addresses checked</label>
+      <progress id="restore-progress" class="w-full accent-orange-600" :value="ui.restoreScanned" :max="ui.restoreTotal"></progress>
+    </div>
     <section v-show="!ui.open" id="setup" aria-labelledby="setup-title">
       <div class="intro">
         <span class="feature-icon"><KeyRound :size="28" aria-hidden="true" /></span>
@@ -36,11 +40,13 @@
           <form id="restore" v-show="ui.setup === 'restore'" class="space-y-4" :aria-busy="ui.busy">
             <label>Phase 1 encrypted backup <input name="file" type="file" accept=".json,application/json" required :disabled="ui.busy"></label>
             <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required :disabled="ui.busy"></label>
-            <p class="help">Keep this screen open while restore scans all receive and change addresses. A full scan takes at least 12 minutes and may pause if the Testnet4 service is busy.</p>
-            <div v-if="ui.restoreScanned !== null">
-              <label for="restore-progress" class="help">{{ ui.restoreScanned }} of {{ restoreTotal }} addresses checked</label>
-              <progress id="restore-progress" class="w-full accent-orange-600" :value="ui.restoreScanned" :max="restoreTotal"></progress>
-            </div>
+            <label>Scan mode
+              <select name="scan" :disabled="ui.busy">
+                <option value="quick">Quick restore</option>
+                <option value="full">Full scan ({{ fullRestoreTotal }} addresses)</option>
+              </select>
+            </label>
+            <p class="help">Quick restore checks the addresses in your backup plus {{ quickLookahead }} more per branch. Choose Full scan if you generated many addresses since backing up. Keep this screen open during either scan.</p>
             <button class="button primary w-full" :disabled="ui.busy"><Upload :size="18" aria-hidden="true" /> Check and restore</button>
           </form>
         </div>
@@ -84,6 +90,22 @@
             {{ ui.backupStatus === 'exported' ? 'Check backup' : 'Back up' }}
             <ArrowRight :size="15" aria-hidden="true" />
           </button>
+        </section>
+        <section v-show="ui.quickRestored" class="recovery-card" aria-labelledby="quick-restore-title">
+          <span class="signal amber"><Info :size="19" aria-hidden="true" /></span>
+          <div>
+            <h2 id="quick-restore-title">Quick restore complete</h2>
+            <p>If the balance looks incomplete, run a full scan before sweeping. It takes at least 12 minutes.</p>
+          </div>
+          <button id="scan-restored" class="button secondary" type="button" :disabled="ui.busy">Full scan</button>
+        </section>
+        <section v-if="!ui.recovered && ui.backupBuffer !== null && ui.backupBuffer <= 0" class="recovery-card" aria-labelledby="backup-buffer-title">
+          <span class="signal amber"><Info :size="19" aria-hidden="true" /></span>
+          <div>
+            <h2 id="backup-buffer-title">Keep Quick restore up to date</h2>
+            <p>You’ve used the {{ quickLookahead }}-address buffer on a branch. A newer backup keeps Quick restore current.</p>
+          </div>
+          <button class="button secondary" type="button" :disabled="ui.busy" @click="navigate('backup')">Manage backup</button>
         </section>
         <section class="mt-8" aria-labelledby="activity-title">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -173,6 +195,7 @@
         <div class="intro">
           <span class="feature-icon"><ArrowUpRight :size="28" aria-hidden="true" /></span>
           <h1 id="send-title">{{ ui.recovered ? 'Sweep recovered funds' : 'Send bitcoin' }}</h1>
+          <p v-if="ui.quickRestored">If funds are missing, return to your purse and run a full scan before sweeping.</p>
           <p>Review the destination, fee, and key exposure before approving.</p>
         </div>
         <form id="send" class="setup-box space-y-4">
@@ -211,11 +234,14 @@
           </span>
           <h1 id="backup-title" tabindex="-1">{{ ui.backupStatus === 'checked' ? 'Backup checked' : 'Back up your purse' }}</h1>
           <template v-if="ui.backupStatus === 'checked'">
-            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase. Restore can find Testnet4 funds sent to new addresses from this purse.</span></p>
+            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase. A full scan can find Testnet4 funds sent to new addresses from this purse.</span></p>
             <p class="help">Checked {{ dateLabel(ui.checkedAt) }}</p>
           </template>
           <p v-else>You’ll need the encrypted file and your recovery passphrase to restore on another device.</p>
         </div>
+        <p v-if="!ui.recovered" class="help mb-3">Generated {{ ui.addressCounts[0] }} receive and {{ ui.addressCounts[1] }} change addresses. Quick restore checks {{ quickLookahead }} beyond the saved count on each branch.</p>
+        <p v-if="!ui.recovered && ui.backupBuffer !== null" class="help mb-3">{{ ui.backupBuffer > 0 ? ui.backupBuffer + ' addresses left on the branch closest to its limit.' : 'The buffer is used up. Export a newer copy to extend Quick restore coverage.' }}</p>
+        <p v-if="!ui.recovered && ui.backupStatus === 'checked' && ui.backupBuffer === null" class="help mb-3">Recheck your saved backup to see how many addresses are left in its Quick restore buffer.</p>
         <p v-if="ui.message && ui.messageScreen === 'backup'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">
           <CircleAlert v-if="ui.messageTone === 'error'" :size="18" aria-hidden="true" />
           <CircleCheck v-else-if="ui.messageTone === 'success'" :size="18" aria-hidden="true" />

@@ -8,6 +8,7 @@ import { sha512 } from '@noble/hashes/sha2.js';
 
 export const PROFILE = 'orange-purse-testnet4-v1';
 export const MAX_ADDRESSES = 250;
+export const QUICK_RESTORE_LOOKAHEAD = 10;
 export const MAX_SATS = 2_100_000_000_000_000;
 export const random = n => crypto.getRandomValues(new Uint8Array(n));
 const encoder = new TextEncoder();
@@ -50,8 +51,9 @@ export function validateWallet(wallet) {
 export function entriesFor(wallet) {
   return wallet.next.flatMap((count, branch) => Array.from({ length: count }, (_, index) => entryFor(wallet.seed, branch, index)));
 }
-export async function discoverWallet(wallet, scan) {
-  const entries = entriesFor({ seed: wallet.seed, next: [MAX_ADDRESSES, MAX_ADDRESSES] });
+export async function discoverWallet(wallet, scan, { full = true } = {}) {
+  const limits = wallet.next.map(count => full ? MAX_ADDRESSES : Math.min(MAX_ADDRESSES, count + QUICK_RESTORE_LOOKAHEAD));
+  const entries = entriesFor({ seed: wallet.seed, next: limits });
   const retired = new Set(wallet.retired);
   const groups = await scan(entries, retired);
   const next = [...wallet.next];

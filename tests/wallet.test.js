@@ -11,6 +11,18 @@ const receive = entryFor(seed, 0, 0);
 const change = entryFor(seed, 1, 0);
 const recipient = recipientFor(entryFor('02'.repeat(32), 0, 0).address, 5000);
 
+test('quick restore checks saved counts plus ten on both branches across unused addresses', async () => {
+  const saved = { seed, next: [2, 1], retired: [] };
+  const recovered = await discoverWallet(saved, async entries => {
+    assert.equal(entries.length, 23);
+    assert.deepEqual(entries.filter(e => e.branch === 0).map(e => e.index), Array.from({ length: 12 }, (_, i) => i));
+    assert.deepEqual(entries.filter(e => e.branch === 1).map(e => e.index), Array.from({ length: 11 }, (_, i) => i));
+    return entries.map(entry => ({ entry, used: entry.branch === 0 && entry.index === 11, exposure: 'concealed', coins: [] }));
+  }, { full: false });
+  assert.deepEqual(recovered.wallet.next, [12, 1]);
+  assert.deepEqual(saved.next, [2, 1]);
+});
+
 test('restore discovers funds near the end of both branches from an older backup', async () => {
   const saved = { seed, next: [1, 0], retired: [receive.address] };
   const recovered = await discoverWallet(saved, async (entries, retired) => {

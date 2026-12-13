@@ -103,10 +103,11 @@ backup handy. Testnet4 balances, activity, and sending require a connection.
    Save the encrypted file somewhere private you can reach from another
    device and keep the recovery passphrase separately in a password manager.
    Use **Check a saved backup** to verify the file and passphrase locally.
-   Your backup stays checked as you generate addresses. Export a newer copy
-   whenever you want to preserve the latest local purse records.
-   In an empty browser profile, restore scans all 250 receive and 250 change
-   addresses before passkey setup. Confirm your expected funds afterward.
+   Your backup stays checked as you generate addresses. The purse suggests
+   a newer export when either branch uses its 10-address Quick restore buffer.
+   In an empty browser profile, **Quick restore** checks the saved range plus
+   10 addresses per branch. If the balance looks incomplete, run **Full scan**
+   from the restored purse to check all 250 receive and 250 change addresses.
    A restored wallet uses **Sweep** to send to a fresh address from a
    separate purse. [Recovery limits](docs/security-model.md#recovery-and-discovery)
 

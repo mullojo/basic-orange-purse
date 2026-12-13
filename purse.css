@@ -47,7 +47,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .segmented button { flex: 1; border-radius: .72rem; padding: .56rem .2rem; font-size: .85rem; font-weight: 720; }
 .segmented [aria-pressed=true] { background: white; color: var(--orange); box-shadow: 0 1px 4px #151e301a; }
 label { display: grid; gap: .35rem; font-size: .88rem; font-weight: 740; }
-input, textarea { min-width: 0; width: 100%; padding: .72rem .8rem; border-radius: .7rem; border: 1px solid #bac2ce; font-size: 1rem; font-weight: 500; background: #fafbfc; color: var(--ink); }
+input, textarea, select { min-width: 0; width: 100%; padding: .72rem .8rem; border-radius: .7rem; border: 1px solid #bac2ce; font-size: 1rem; font-weight: 500; background: #fafbfc; color: var(--ink); }
 input::placeholder, textarea::placeholder { color: #626d7c; }
 textarea { resize: vertical; }
 input[type=file]::file-selector-button { margin-right: .65rem; font-weight: 750; color: var(--orange); cursor: pointer; }

@@ -40,7 +40,9 @@ The recovery card records when the browser requested a download and when
 a selected file last passed a local check or completed restore. A local
 check authenticates the file and verifies it belongs to this purse. It also
 compares the saved address counters and retirement records and can report
-when local records are newer. The browser stores the progress dates.
+when local records are newer. The browser stores the progress dates and
+address counts for the last export and check. When either branch reaches
+the edge of Quick restore coverage, the app suggests a newer export.
 A new reservation or retirement leaves the checked status in place.
 Check cloud access separately and use Restore backup for chain discovery
 and passkey setup on another device.
@@ -53,12 +55,13 @@ avoid keeping both recovery items in the same account where practical.
 
 A file restore needs an empty local vault, the recovery passphrase, a
 reachable Testnet4 API, and a PRF-capable passkey for enrollment. Restore
-authenticates and validates the wallet state before saving it. The scanner
-checks every supported index (0–249) on both branches, including addresses
-beyond the saved reservation counts and across any unused gap. It queries
+authenticates and validates the wallet state before saving it. Quick restore
+checks every recorded address plus 10 more on each branch, up to the supported
+cap. Full scan checks every supported index (0–249) on both branches and can
+also run from a purse that was restored with Quick restore. Either mode queries
 address history for every candidate and validates the coin list for addresses
 with observed activity. Restore spaces requests at least 1.5 seconds apart
-and slows down after transient errors. The scan takes at least 12 minutes.
+and slows down after transient errors. Full scan takes at least 12 minutes.
 If the service remains unavailable after retrying, restore stops before
 saving the purse.
 
@@ -66,7 +69,9 @@ New exports are optional for preserving local records the chain cannot
 reconstruct, such as unpaid addresses shared after the last export or keys
 retired locally after an unsuccessful broadcast. If a payment arrives after
 restore at an address absent from the saved records and the initial scan,
-another full restore can discover it.
+another full restore can discover it. A Quick restore can miss funds beyond
+its selected range. Check your expected balance and use Full scan if needed
+before sweeping.
 
 A restored purse cannot issue new receive addresses. Its sweep sends all
 observed funds minus the fee to one external destination, with no change.
