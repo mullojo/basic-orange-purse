@@ -22,4 +22,5 @@ coverage/
 /secrets/
 
 /dist/
+/_site/
 *.phase1-purse.json

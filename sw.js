@@ -10,7 +10,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || event.request.mode !== 'navigate' ||
       ![self.registration.scope, new URL('index.html', self.registration.scope).href].includes(url.origin + url.pathname)) return;
   // The wallet bundle and all transaction requests use the normal network path.
-  event.respondWith(fetch(event.request).catch(async () => {
+  event.respondWith(fetch(event.request, { cache: 'no-cache' }).catch(async () => {
     const cache = await caches.open(cacheName);
     return await cache.match(offlinePage) || Response.error();
   }));

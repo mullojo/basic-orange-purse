@@ -19,7 +19,8 @@ on `main` from the Actions tab.
 
 The workflow installs the lockfile's dependencies, runs the wallet tests,
 and builds the interface before deploying. The Pages artifact contains
-only the entry HTML and the compiled JavaScript and CSS. Pull requests
+only the public app files. Staging gives the compiled JavaScript and CSS
+content-based filenames so browsers fetch the bundles that match the page. Pull requests
 run tests and build checks. Only `main` can deploy.
 
 Once the deployment reports success, open the
