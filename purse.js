@@ -8,7 +8,7 @@ import { summarizeActivity } from './activity.js';
 import { render } from 'purse-template';
 import { backupStatus, checkCoverage } from './backup-status.js';
 import {
-  PROFILE, MAX_ADDRESSES, MAX_SATS, buildTransaction, bytes, decryptWallet, encryptWallet,
+  PROFILE, MAX_ADDRESSES, MAX_SATS, buildTransaction, bytes, decryptWallet, discoverWallet, encryptWallet,
   entriesFor, entryFor, newWallet, open, outpoint, passkeyKey, planPayment, random,
   recipientFor, reserve, restoreBackup, seal, sweepPayment, wrapRecovery
 } from './wallet.js';
