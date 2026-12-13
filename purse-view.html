@@ -5,8 +5,9 @@
   </header>
 
   <div class="card">
-    <p v-if="ui.message" class="notice" :class="{ error: ui.error }" role="status" aria-live="polite">
-      <CircleAlert v-if="ui.error" :size="18" aria-hidden="true" />
+    <p v-if="ui.message && ui.messageScreen !== 'backup'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">
+      <CircleAlert v-if="ui.messageTone === 'error'" :size="18" aria-hidden="true" />
+      <CircleCheck v-else-if="ui.messageTone === 'success'" :size="18" aria-hidden="true" />
       <Info v-else :size="18" aria-hidden="true" />
       <span>{{ ui.message }}</span>
     </p>
@@ -51,6 +52,11 @@
 
     <div v-show="ui.open">
       <section v-show="ui.screen === 'home'" aria-labelledby="balance-title">
+        <div v-if="ui.backupStatus === 'checked'" class="backup-corner">
+          <button type="button" class="backup-badge" :disabled="ui.busy" @click="navigate('backup')" aria-label="Backup checked. Manage backup.">
+            <ShieldCheck :size="16" aria-hidden="true" /> Backup checked
+          </button>
+        </div>
         <div class="balance">
           <p id="balance-title">Observed balance</p>
           <div class="amount">{{ ui.total === null ? '—' : fmt(ui.total) }} <small>sats</small></div>
@@ -60,20 +66,16 @@
           <button v-if="!ui.recovered" class="button dark action" @click="navigate('receive')"><ArrowDownLeft :size="22" aria-hidden="true" /> Receive</button>
           <button class="button primary action" :class="{ 'col-span-2': ui.recovered }" @click="navigate('send')"><ArrowUpRight :size="22" aria-hidden="true" /> {{ ui.recovered ? 'Sweep funds' : 'Send' }}</button>
         </div>
-        <section class="recovery-card" aria-labelledby="recovery-title">
-          <span class="signal" :class="ui.backupStatus === 'checked' ? 'green' : 'amber'">
-            <ShieldCheck v-if="ui.backupStatus === 'checked'" :size="19" aria-hidden="true" />
-            <ShieldAlert v-else :size="19" aria-hidden="true" />
-          </span>
+        <section v-if="ui.backupStatus !== 'checked'" class="recovery-card" aria-labelledby="recovery-title">
+          <span class="signal amber"><ShieldAlert :size="19" aria-hidden="true" /></span>
           <div>
-            <h2 id="recovery-title">{{ { new: 'Make a recovery backup', exported: 'Check your saved backup', older: 'Update your backup', checked: 'Backup checked' }[ui.backupStatus] }}</h2>
-            <p v-if="ui.backupStatus === 'checked'">Checked on {{ dateLabel(ui.checkedAt) }}</p>
-            <p v-else-if="ui.backupStatus === 'exported'">Open the saved file with your recovery passphrase.</p>
+            <h2 id="recovery-title">{{ { new: 'Make a recovery backup', exported: 'Check your saved backup', older: 'Update your backup' }[ui.backupStatus] }}</h2>
+            <p v-if="ui.backupStatus === 'exported'">Open the saved file with your recovery passphrase.</p>
             <p v-else-if="ui.backupStatus === 'older'">Your purse records have changed since the last backup step.</p>
             <p v-else>Keep an encrypted copy you can access if you lose this device.</p>
           </div>
           <button class="button secondary" :disabled="ui.busy" @click="navigate('backup')">
-            {{ ui.backupStatus === 'checked' ? 'Manage' : ui.backupStatus === 'exported' ? 'Check backup' : 'Back up' }}
+            {{ ui.backupStatus === 'exported' ? 'Check backup' : 'Back up' }}
             <ArrowRight :size="15" aria-hidden="true" />
           </button>
         </section>
@@ -91,7 +93,7 @@
                   <ArrowDownLeft v-if="item.change > 0" :size="18" aria-hidden="true" />
                   <ArrowUpRight v-else :size="18" aria-hidden="true" />
                 </span>
-                <span><strong>{{ item.label }}</strong><small>{{ item.confirmed ? 'Confirmed' : 'Pending' }}<template v-if="item.time"> · {{ dateLabel(item.time) }}</template></small></span>
+                <span><strong>{{ item.label }}</strong><small class="activity-status" :class="item.confirmed ? 'success' : 'info'"><CircleCheck v-if="item.confirmed" :size="13" aria-hidden="true" /><Info v-else :size="13" aria-hidden="true" />{{ item.confirmed ? 'Confirmed' : 'Pending' }}<template v-if="item.time"> · {{ dateLabel(item.time) }}</template></small></span>
                 <strong class="payment-amount">{{ item.change > 0 ? '+' : item.change < 0 ? '−' : '' }}{{ sats(Math.abs(item.change)) }}</strong>
                 <ExternalLink :size="14" aria-label="View on mempool.space (opens in a new tab)" />
               </a>
@@ -134,7 +136,10 @@
         <p v-if="ui.backupStatus === 'new' && !ui.address" class="help text-center mb-4">
           Before funding this purse, consider <button type="button" class="inline-link" :disabled="ui.busy" @click="navigate('backup')">making a backup</button>.
         </p>
-        <div v-if="ui.watching || ui.paymentDetected || ui.watchError" class="receive-watch" aria-live="polite">
+        <div v-if="ui.watching || ui.paymentDetected || ui.watchError" class="receive-watch notice" :class="ui.paymentDetected?.confirmed ? 'success' : ui.watchError && !ui.paymentDetected ? 'error' : 'info'" role="status" aria-live="polite">
+          <CircleCheck v-if="ui.paymentDetected?.confirmed" :size="18" aria-hidden="true" />
+          <CircleAlert v-else-if="ui.watchError && !ui.paymentDetected" :size="18" aria-hidden="true" />
+          <Info v-else :size="18" aria-hidden="true" />
           <template v-if="ui.paymentDetected">
             <strong>{{ sats(ui.paymentDetected.change) }} received · {{ ui.paymentDetected.confirmed ? 'Confirmed' : 'Pending' }}</strong>
             <a :href="txUrl(ui.paymentDetected.id)" target="_blank" rel="noopener noreferrer">View transaction ↗</a>
@@ -187,23 +192,39 @@
       <section v-show="ui.screen === 'backup'" aria-labelledby="backup-title">
         <button class="button text-button back" @click="navigate('home')"><ArrowLeft :size="18" aria-hidden="true" /> Purse</button>
         <div class="intro">
-          <span class="feature-icon"><Download :size="28" aria-hidden="true" /></span>
-          <h1 id="backup-title">Back up your purse</h1>
-          <p>You’ll need the encrypted file and your recovery passphrase to restore on another device.</p>
+          <span class="feature-icon" :class="{ 'feature-checked': ui.backupStatus === 'checked' }">
+            <ShieldCheck v-if="ui.backupStatus === 'checked'" :size="28" aria-hidden="true" />
+            <Download v-else :size="28" aria-hidden="true" />
+          </span>
+          <h1 id="backup-title" tabindex="-1">{{ ui.backupStatus === 'checked' ? 'Backup checked' : 'Back up your purse' }}</h1>
+          <template v-if="ui.backupStatus === 'checked'">
+            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase and covers your current purse records.</span></p>
+            <p class="help">Checked {{ dateLabel(ui.checkedAt) }}</p>
+          </template>
+          <p v-else>You’ll need the encrypted file and your recovery passphrase to restore on another device.</p>
         </div>
-        <ol class="backup-steps">
-          <li>
-            <span class="signal amber"><KeyRound :size="19" aria-hidden="true" /></span>
-            <div><h2>Save your recovery passphrase</h2><p>Use Apple Passwords, Proton Pass, 1Password, or another encrypted password manager you can open from another device.</p></div>
-          </li>
-          <li>
-            <span class="signal amber"><Download :size="19" aria-hidden="true" /></span>
-            <div><h2>Save the encrypted file separately</h2><p>Move it somewhere private you can reach from another device, such as iCloud Drive, Dropbox, or an encrypted backup drive. Keep the passphrase out of the same folder or shared account.</p>
-              <button id="backup" class="button primary mt-3" :disabled="ui.busy"><Download :size="18" aria-hidden="true" /> Export encrypted backup</button>
-              <p v-if="ui.exportedAt" class="mt-2">Last download requested {{ dateLabel(ui.exportedAt) }}</p>
-            </div>
-          </li>
-        </ol>
+        <p v-if="ui.message && ui.messageScreen === 'backup'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">
+          <CircleAlert v-if="ui.messageTone === 'error'" :size="18" aria-hidden="true" />
+          <CircleCheck v-else-if="ui.messageTone === 'success'" :size="18" aria-hidden="true" />
+          <Info v-else :size="18" aria-hidden="true" />
+          <span>{{ ui.message }}</span>
+        </p>
+        <details id="backup-guide" class="disclosure" :open="ui.backupStatus !== 'checked'">
+          <summary>Export and storage options</summary>
+          <ol class="backup-steps mt-3">
+            <li>
+              <span class="signal amber"><KeyRound :size="19" aria-hidden="true" /></span>
+              <div><h2>Save your recovery passphrase</h2><p>Use Apple Passwords, Proton Pass, 1Password, or another encrypted password manager you can open from another device.</p></div>
+            </li>
+            <li>
+              <span class="signal amber"><Download :size="19" aria-hidden="true" /></span>
+              <div><h2>Save the encrypted file separately</h2><p>Move it somewhere private you can reach from another device, such as iCloud Drive, Dropbox, or an encrypted backup drive. Keep the passphrase out of the same folder or shared account.</p>
+                <button id="backup" class="button primary mt-3" :disabled="ui.busy"><Download :size="18" aria-hidden="true" /> Export encrypted backup</button>
+                <p v-if="ui.exportedAt" class="mt-2">Last download requested {{ dateLabel(ui.exportedAt) }}</p>
+              </div>
+            </li>
+          </ol>
+        </details>
         <details id="check-backup-panel" class="disclosure mt-4">
           <summary>Check a saved backup</summary>
           <p class="help mt-2">Choose the file from wherever you saved it. We’ll check it on this device without replacing your open purse.</p>

@@ -1,6 +1,6 @@
 import { createApp, nextTick, reactive, ref } from 'vue';
 import {
-  ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy, Download,
+  ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Copy, Download,
   ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert, ShieldCheck, Upload, Wallet
 } from '@lucide/vue';
 import QRCode from 'qrcode';
@@ -24,16 +24,17 @@ const fmt = n => n.toLocaleString();
 const sats = n => fmt(n) + ' sats';
 const ui = reactive({
   ready: false, hasWallet: false, open: false, recovered: false, busy: false,
-  setup: 'create', screen: 'home', sendMode: 'single', message: '', error: false,
+  setup: 'create', screen: 'home', sendMode: 'single', message: '', messageScreen: null, messageTone: 'info',
   address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
   activity: [], activityError: false, activityLimit: 6,
   watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
 const reviewEl = ref(null);
 const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }, { id: 'sweep', label: 'Sweep' }];
-function status(message, error = false) {
+function status(message, tone = 'info', screen = null) {
+  ui.messageScreen = screen;
   ui.message = message;
-  ui.error = error;
+  ui.messageTone = tone;
 }
 let db, record, session, plan, lockTimer, lease;
 let snapshot = null;
@@ -52,9 +53,13 @@ async function navigate(screen) {
   if (ui.busy || !ui.open || (screen === 'receive' && ui.recovered)) return;
   clearPlan();
   if (ui.screen === 'backup' && screen !== 'backup') $('check-backup').reset();
+  if (ui.messageScreen === 'backup') status('');
   ui.screen = screen;
   await nextTick();
-  if (screen === 'backup' && ui.backupStatus === 'exported') $('check-backup-panel').open = true;
+  if (screen === 'backup') {
+    $('backup-guide').open = ui.backupStatus !== 'checked';
+    $('check-backup-panel').open = ui.backupStatus === 'exported';
+  }
   const title = $(screen === 'home' ? 'balance-title' : screen + '-title');
   title?.setAttribute('tabindex', '-1');
   title?.focus();
@@ -156,7 +161,7 @@ function run(fn) {
     ui.busy = true;
     const data = event.type === 'submit' ? new FormData(event.currentTarget) : null;
     try { await fn(event, data); }
-    catch (error) { status(error?.message || 'The operation could not be completed.', true); }
+    catch (error) { status(error?.message || 'The operation could not be completed.', 'error', ui.screen === 'backup' ? 'backup' : null); }
     finally {
       ui.busy = false;
       scheduleLock();
@@ -357,13 +362,16 @@ async function refresh({ quiet = false } = {}) {
     }
     draw(snapshot);
     await loadActivity(snapshot);
-    if (!quiet) status('Testnet4 view refreshed.');
+    if (!quiet) {
+      if (ui.activityError) status('Balance refreshed. Some activity could not be loaded.', 'info');
+      else status('Testnet4 view refreshed.', 'success');
+    }
   } catch (error) {
     snapshot = null;
     draw([]);
     ui.activity = [];
     ui.activityError = true;
-    if (!quiet) status('Exposure unknown. ' + error.message, true);
+    if (!quiet) status('Exposure unknown. ' + error.message, 'error');
   }
 }
 function drawReview(payment, groups, change) {
@@ -379,7 +387,7 @@ function drawReview(payment, groups, change) {
 
 createApp({
   render,
-  components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy,
+  components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Copy,
     Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
     ShieldCheck, Upload, Wallet },
   setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl })
@@ -404,7 +412,7 @@ $('restore').addEventListener('submit', run(async (event, data) => {
   const { key, wallet } = await restoreBackup(backup, data.get('passphrase'));
   try {
     await initializeWallet(await discover(wallet), key, backup.recovery);
-    if (snapshot) status('Backup restored. Sweep recovered funds to a fresh purse.');
+    if (snapshot) status('Backup restored. Sweep recovered funds to a fresh purse.', 'success');
   } finally { if (!session) key.fill(0); }
 }));
 $('recover-access').addEventListener('submit', run(async (event, data) => {
@@ -438,12 +446,12 @@ $('receive').addEventListener('click', run(async () => {
     ui.qr = true;
     status('Fresh receive address reserved. Update your encrypted backup.');
   } catch {
-    status('QR code unavailable. You can still copy the fresh receive address.', true);
+    status('QR code unavailable. You can still copy the fresh receive address.', 'error');
   }
 }));
 $('copy').addEventListener('click', run(async () => {
   await navigator.clipboard.writeText(ui.address);
-  status('Receive address copied.');
+  status('Receive address copied.', 'success');
 }));
 $('refresh').addEventListener('click', run(async () => { clearPlan(); await refresh(); }));
 $('lock').addEventListener('click', run(lock));
@@ -458,12 +466,12 @@ $('backup').addEventListener('click', run(async () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   try { await rememberBackup('exported'); }
-  catch { return status('Download requested. This browser could not save the export date.', true); }
-  status('Download requested. Save the file somewhere you can reach from another device.');
+  catch { return status('Download requested. This browser could not save the export date.', 'error', 'backup'); }
+  status('Download requested. Save the file somewhere you can reach from another device.', 'info', 'backup');
 }));
 $('check-backup').addEventListener('submit', run(async (event, data) => {
   event.currentTarget.reset();
-  status('Checking the file on this device…');
+  status('Checking the file on this device…', 'info', 'backup');
   const backup = await readBackup(data.get('file'));
   let verified;
   try { verified = await restoreBackup(backup, data.get('passphrase')); }
@@ -472,12 +480,15 @@ $('check-backup').addEventListener('submit', run(async (event, data) => {
     const result = checkCoverage(verified.wallet, session.wallet);
     if (result === 'different') throw new Error('This backup belongs to a different purse.');
     if (result === 'older') {
-      status('This backup opens, but newer address or retirement records are missing. Export and check a fresh copy.');
+      status('This backup opens, but newer address or retirement records are missing. Export and check a fresh copy.', 'info', 'backup');
       return;
     }
     await rememberBackup('checked');
     $('check-backup-panel').open = false;
-    status('Backup checked. This file opens with your passphrase and covers the current purse records.');
+    status('');
+    await nextTick();
+    $('backup-guide').open = false;
+    $('backup-title').focus();
   } finally { verified.key.fill(0); }
 }));
 $('send').addEventListener('submit', run(async (_, data) => {
@@ -540,7 +551,7 @@ $('broadcast').addEventListener('click', run(async () => {
     ui.lastBroadcast = tx.id;
     $('send').reset();
     await refresh();
-    status(`Testnet4 accepted ${tx.id}. Export an updated backup.${snapshot ? '' : ' Exposure is unknown until the next successful refresh.'}`);
+    status(`Testnet4 accepted ${tx.id}. Export an updated backup.${snapshot ? '' : ' Exposure is unknown until the next successful refresh.'}`, snapshot ? 'success' : 'info');
   } finally { key.fill(0); }
 }));
 
@@ -556,7 +567,7 @@ async function start() {
     await new Promise(() => {});
   });
 }
-start().catch(error => status(error.message, true));
+start().catch(error => status(error.message, 'error'));
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
