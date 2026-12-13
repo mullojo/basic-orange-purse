@@ -16,9 +16,6 @@ const tailwind = await compileCss(await readFile(new URL('../purse.css', import.
   }
 });
 const classes = [...template.matchAll(/(?:^|\s)class="([^"]+)"/g)].flatMap(([, value]) => value.split(/\s+/));
-classes.push('col-span-2'); // Conditional layout for recovered purses.
-
-
 await build({
   entryPoints: ['purse.js'],
   outfile: 'dist/purse.js',

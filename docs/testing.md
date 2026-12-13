@@ -28,6 +28,13 @@ screens at a narrow viewport as well as desktop.
 Check a saved backup, generate another receive address, and confirm the
 green backup badge stays visible on the home screen. Recheck the original
 file and confirm that a newer export is offered as optional.
+The backup screen should show the saved address count, including retired
+addresses, and how many addresses were generated since that copy.
+
+After Quick restore, check the balance and address list, then confirm with
+**Everything looks right**. Verify that Receive and Send appear and the
+confirmation stays dismissed after relocking and unlocking. Open **Security**
+to find the monitored addresses, full scan, and optional transfer.
 
 
 For the receive watcher, reserve a fresh address and keep the purse open in

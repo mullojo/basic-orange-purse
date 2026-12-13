@@ -75,9 +75,9 @@
           <div class="amount">{{ ui.total === null ? '—' : fmt(ui.total) }} <small>sats</small></div>
           <p>Testnet4 bitcoin</p>
         </div>
-        <div class="grid grid-cols-2 gap-3 sm:gap-4">
-          <button v-if="!ui.recovered" class="button dark action" @click="navigate('receive')"><ArrowDownLeft :size="22" aria-hidden="true" /> Receive</button>
-          <button class="button primary action" :class="{ 'col-span-2': ui.recovered }" @click="navigate('send')"><ArrowUpRight :size="22" aria-hidden="true" /> {{ ui.recovered ? 'Sweep funds' : 'Send' }}</button>
+        <div v-if="!ui.restorePending" class="grid grid-cols-2 gap-3 sm:gap-4">
+          <button id="home-receive" class="button dark action" @click="navigate('receive')"><ArrowDownLeft :size="22" aria-hidden="true" /> Receive</button>
+          <button class="button primary action" @click="navigate('send')"><ArrowUpRight :size="22" aria-hidden="true" /> Send</button>
         </div>
         <section v-if="ui.backupStatus !== 'checked'" class="recovery-card" aria-labelledby="recovery-title">
           <span class="signal amber"><ShieldAlert :size="19" aria-hidden="true" /></span>
@@ -91,15 +91,18 @@
             <ArrowRight :size="15" aria-hidden="true" />
           </button>
         </section>
-        <section v-show="ui.quickRestored" class="recovery-card" aria-labelledby="quick-restore-title">
-          <span class="signal amber"><Info :size="19" aria-hidden="true" /></span>
+        <section v-show="ui.restorePending" class="recovery-card restore-confirmation" aria-labelledby="restore-review-title">
+          <span class="signal green"><CircleCheck :size="19" aria-hidden="true" /></span>
           <div>
-            <h2 id="quick-restore-title">Quick restore complete</h2>
-            <p>If the balance looks incomplete, run a full scan before sweeping. It takes at least 12 minutes.</p>
+            <h2 id="restore-review-title">Check your restored purse</h2>
+            <p>Check your balance, recent activity, and any addresses you’ve already shared. If any shared address is missing, use a newer backup or move the funds to a fresh purse. Use one active copy of your purse.</p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button id="confirm-restore" class="button primary" type="button" :disabled="ui.busy || ui.total === null">Everything looks right</button>
+              <button class="button text-button" type="button" :disabled="ui.busy" @click="navigate('security')">Review addresses</button>
+            </div>
           </div>
-          <button id="scan-restored" class="button secondary" type="button" :disabled="ui.busy">Full scan</button>
         </section>
-        <section v-if="!ui.recovered && ui.backupBuffer !== null && ui.backupBuffer <= 0" class="recovery-card" aria-labelledby="backup-buffer-title">
+        <section v-if="!ui.restorePending && ui.backupBuffer !== null && ui.backupBuffer <= 0" class="recovery-card" aria-labelledby="backup-buffer-title">
           <span class="signal amber"><Info :size="19" aria-hidden="true" /></span>
           <div>
             <h2 id="backup-buffer-title">Keep Quick restore up to date</h2>
@@ -130,17 +133,24 @@
           <button v-if="ui.activity.length > ui.activityLimit" class="button text-button mt-3" @click="ui.activityLimit += 12">Show more activity</button>
         </section>
 
-        <section class="mt-8 sm:mt-10" aria-labelledby="exposure-title">
+        <div class="utility"><button class="button text-button" @click="navigate('backup')"><Download :size="18" aria-hidden="true" /> Backup</button><button class="button text-button" @click="navigate('security')"><ShieldCheck :size="18" aria-hidden="true" /> Security</button><button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button></div>
+      </section>
+
+      <section v-show="ui.screen === 'security'" aria-labelledby="security-title">
+        <button class="button text-button back" @click="navigate('home')"><ArrowLeft :size="18" aria-hidden="true" /> Purse</button>
+        <div class="intro">
+          <span class="feature-icon"><ShieldCheck :size="28" aria-hidden="true" /></span>
+          <h1 id="security-title">Security</h1>
+        </div>
+        <details class="disclosure">
+          <summary>Public key exposure</summary>
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h2 id="exposure-title" class="section-title">Key exposure</h2>
+            <p class="help mt-2">Spending can reveal the public key behind an address. The purse tracks this to help limit future quantum risk.</p>
           </div>
           <div class="exposure-row"><span class="signal green"><ShieldCheck :size="19" aria-hidden="true" /></span><span>No known key exposure</span><strong>{{ ui.concealed === null ? 'Unknown' : sats(ui.concealed) }}</strong></div>
           <div class="exposure-row"><span class="signal amber"><ShieldAlert :size="19" aria-hidden="true" /></span><span>Exposed or retired keys</span><strong>{{ ui.exposed === null ? 'Unknown' : sats(ui.exposed) }}</strong></div>
-          <details class="disclosure mt-4">
-            <summary>What does this mean?</summary>
-            <p class="help mt-2">A fresh receive address conceals its public key until a spend reveals it. This view reflects what the purse sees on Testnet4 and in its local retirement records.</p>
-          </details>
-          <details class="disclosure mt-3">
+        </details>
+          <details class="disclosure mt-3" open>
             <summary>Monitored addresses <span class="count">{{ ui.history.length }}</span></summary>
             <p v-if="!ui.history.length" class="help mt-2">No address data from the latest refresh.</p>
             <ul class="history">
@@ -150,8 +160,16 @@
               </li>
             </ul>
           </details>
-        </section>
-        <div class="utility"><button class="button text-button" @click="navigate('backup')"><Download :size="18" aria-hidden="true" /> Recovery options</button><button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button></div>
+          <details class="disclosure mt-3">
+            <summary>Find missing funds</summary>
+            <p class="help mt-2">A full scan checks all 500 addresses for payments, including addresses created after your backup. It takes at least 12 minutes. The chain has no record of an address you shared that hasn’t received a payment.</p>
+            <button id="scan-restored" class="button secondary mt-3" type="button" :disabled="ui.busy">Run full scan</button>
+          </details>
+          <details class="disclosure mt-3">
+            <summary>Move all funds to another purse</summary>
+            <p class="help mt-2">Use this when replacing a purse or moving to a new set of keys. Also called a sweep, it sends all funds found by this purse, minus the network fee, to one new address.</p>
+            <button class="button secondary mt-3" type="button" :disabled="ui.busy" @click="navigate('send', 'sweep')">Move all funds</button>
+          </details>
       </section>
 
       <section v-show="ui.screen === 'receive'" aria-labelledby="receive-title">
@@ -194,12 +212,11 @@
         <button class="button text-button back" @click="navigate('home')"><ArrowLeft :size="18" aria-hidden="true" /> Purse</button>
         <div class="intro">
           <span class="feature-icon"><ArrowUpRight :size="28" aria-hidden="true" /></span>
-          <h1 id="send-title">{{ ui.recovered ? 'Sweep recovered funds' : 'Send bitcoin' }}</h1>
-          <p v-if="ui.quickRestored">If funds are missing, return to your purse and run a full scan before sweeping.</p>
-          <p>Review the destination, fee, and key exposure before approving.</p>
+          <h1 id="send-title">{{ ui.sendMode === 'sweep' ? 'Move all funds' : 'Send bitcoin' }}</h1>
+          <p>Review the destination and fee before approving.</p>
         </div>
         <form id="send" class="setup-box space-y-4">
-          <div v-if="!ui.recovered" class="segmented" aria-label="Send mode">
+          <div v-if="ui.sendMode !== 'sweep'" class="segmented" aria-label="Send mode">
             <button type="button" v-for="mode in modes" :key="mode.id" :aria-pressed="ui.sendMode === mode.id" :disabled="ui.busy" @click="changeMode(mode.id)">{{ mode.label }}</button>
           </div>
           <template v-if="ui.sendMode === 'batch'">
@@ -212,7 +229,7 @@
             <p v-else class="help">Send all observed confirmed funds, minus the fee, to one fresh address from another purse.</p>
           </template>
           <label>Fee rate <span class="input-suffix"><input name="rate" type="number" value="2" min="1" max="100" inputmode="numeric" required :disabled="ui.busy"><span>sat/vB</span></span></label>
-          <button class="button primary w-full" :disabled="ui.busy">Review {{ ui.sendMode === 'sweep' ? 'sweep' : 'payment' }} <ArrowRight :size="18" aria-hidden="true" /></button>
+          <button class="button primary w-full" :disabled="ui.busy">Review {{ ui.sendMode === 'sweep' ? 'transfer' : 'payment' }} <ArrowRight :size="18" aria-hidden="true" /></button>
         </form>
         <p v-if="ui.lastBroadcast" class="help mt-4"><a :href="txUrl(ui.lastBroadcast)" target="_blank" rel="noopener noreferrer">View last broadcast on mempool.space ↗</a></p>
         <div v-show="ui.review" class="review" ref="reviewEl" tabindex="-1">
@@ -234,14 +251,22 @@
           </span>
           <h1 id="backup-title" tabindex="-1">{{ ui.backupStatus === 'checked' ? 'Backup checked' : 'Back up your purse' }}</h1>
           <template v-if="ui.backupStatus === 'checked'">
-            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase. A full scan can find Testnet4 funds sent to new addresses from this purse.</span></p>
+            <p class="backup-confirmation notice success"><CircleCheck :size="18" aria-hidden="true" /><span>Your saved file opened with your recovery passphrase.</span></p>
             <p class="help">Checked {{ dateLabel(ui.checkedAt) }}</p>
           </template>
           <p v-else>You’ll need the encrypted file and your recovery passphrase to restore on another device.</p>
         </div>
-        <p v-if="!ui.recovered" class="help mb-3">Generated {{ ui.addressCounts[0] }} receive and {{ ui.addressCounts[1] }} change addresses. Quick restore checks {{ quickLookahead }} beyond the saved count on each branch.</p>
-        <p v-if="!ui.recovered && ui.backupBuffer !== null" class="help mb-3">{{ ui.backupBuffer > 0 ? ui.backupBuffer + ' addresses left on the branch closest to its limit.' : 'The buffer is used up. Export a newer copy to extend Quick restore coverage.' }}</p>
-        <p v-if="!ui.recovered && ui.backupStatus === 'checked' && ui.backupBuffer === null" class="help mb-3">Recheck your saved backup to see how many addresses are left in its Quick restore buffer.</p>
+        <div class="address-records mb-4">
+          <h2 class="section-title">Address records</h2>
+          <p class="help">This purse tracks {{ ui.addressCounts[0] }} receive and {{ ui.addressCounts[1] }} change addresses.</p>
+          <template v-if="ui.backupRecords">
+            <p class="help"><strong>{{ ui.backupRecords.total }} {{ ui.backupRecords.total === 1 ? 'address' : 'addresses' }} captured</strong><template v-if="ui.backupRecords.retired !== null">, including {{ ui.backupRecords.retired }} retired</template> · {{ ui.backupRecords.label }}</p>
+            <p v-if="ui.backupRecords.added" class="help">{{ ui.backupRecords.added }} {{ ui.backupRecords.added === 1 ? 'address is' : 'addresses are' }} newer than that copy.</p>
+          </template>
+          <p v-else-if="ui.backupStatus !== 'new'" class="help">Check a saved backup to see how many address records it captures.</p>
+          <p class="help">A full scan can find payments to newer addresses using your existing backup. Export a newer copy to preserve local records such as unpaid addresses you’ve shared.</p>
+          <p v-if="ui.backupBuffer !== null && ui.backupBuffer <= 0" class="help">Export a newer copy to extend Quick restore coverage.</p>
+        </div>
         <p v-if="ui.message && ui.messageScreen === 'backup'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">
           <CircleAlert v-if="ui.messageTone === 'error'" :size="18" aria-hidden="true" />
           <CircleCheck v-else-if="ui.messageTone === 'success'" :size="18" aria-hidden="true" />
@@ -276,7 +301,7 @@
         </details>
         <details class="disclosure mt-3">
           <summary>Moving to another device?</summary>
-          <p class="help mt-2">On the other device, open an empty purse, choose Restore backup, and enroll a passkey. Confirm the expected funds appear and review a sweep to a fresh purse before clearing the original browser.</p>
+          <p class="help mt-2">On the other device, open an empty purse, choose Restore backup, and enroll a passkey. Verify the balance and addresses before making it your active purse.</p>
         </details>
       </section>
     </div>

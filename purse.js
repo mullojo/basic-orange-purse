@@ -23,15 +23,15 @@ const hex = array => Array.from(array, b => b.toString(16).padStart(2, '0')).joi
 const fmt = n => n.toLocaleString();
 const sats = n => fmt(n) + ' sats';
 const ui = reactive({
-  ready: false, hasWallet: false, open: false, recovered: false, busy: false,
+  ready: false, hasWallet: false, open: false, busy: false,
   setup: 'create', screen: 'home', sendMode: 'single', message: '', messageScreen: null, messageTone: 'info',
   address: '', addressCopied: false, qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
   activity: [], activityError: false, activityLimit: 6, restoreScanned: null, restoreTotal: 0,
-  addressCounts: [0, 0], backupBuffer: null, quickRestored: false,
+  addressCounts: [0, 0], backupBuffer: null, backupRecords: null, restorePending: false,
   watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
 const reviewEl = ref(null);
-const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }, { id: 'sweep', label: 'Sweep' }];
+const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }];
 function status(message, tone = 'info', screen = null) {
   ui.messageScreen = screen;
   ui.message = message;
@@ -51,12 +51,16 @@ function clearAddress() {
   const canvas = $('receive-qr');
   canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
 }
-async function navigate(screen) {
-  if (ui.busy || !ui.open || (screen === 'receive' && ui.recovered)) return;
+async function navigate(screen, sendMode = 'single') {
+  if (ui.busy || !ui.open || (ui.restorePending && (screen === 'receive' || (screen === 'send' && sendMode !== 'sweep')))) return;
   clearPlan();
   if (ui.screen === 'backup' && screen !== 'backup') $('check-backup').reset();
   if (ui.messageScreen === 'backup') status('');
   ui.screen = screen;
+  if (screen === 'send') {
+    $('send').reset();
+    ui.sendMode = sendMode;
+  }
   await nextTick();
   if (screen === 'backup') {
     $('backup-guide').open = ui.backupStatus !== 'checked' || (ui.backupBuffer !== null && ui.backupBuffer <= 0);
@@ -67,7 +71,7 @@ async function navigate(screen) {
   title?.focus();
 }
 async function changeMode(mode) {
-  if (ui.busy || ui.recovered || ui.sendMode === mode) return;
+  if (ui.busy || ui.restorePending || ui.sendMode === mode) return;
   clearPlan();
   $('send').reset();
   ui.sendMode = mode;
@@ -81,11 +85,18 @@ function updateBackupStatus() {
   ui.exportedAt = progress.exported?.at ?? null;
   ui.addressCounts = session?.wallet.next ?? [0, 0];
   ui.backupBuffer = session ? quickRestoreBuffer(progress, ui.addressCounts) : null;
+  const latest = (progress.exported?.at ?? 0) > (progress.checked?.at ?? 0) ? progress.exported : progress.checked;
+  ui.backupRecords = session && latest?.next ? {
+    total: latest.next[0] + latest.next[1],
+    retired: latest.retired ?? null,
+    added: ui.addressCounts.reduce((sum, count, branch) => sum + Math.max(0, count - latest.next[branch]), 0),
+    label: latest === progress.exported ? 'Last export requested' : 'Last checked file'
+  } : null;
 }
 const dateLabel = timestamp => new Date(timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-async function rememberBackup(kind, next = session.wallet.next) {
-  const saved = { at: Date.now(), next: [...next] };
+async function rememberBackup(kind, wallet = session.wallet) {
+  const saved = { at: Date.now(), next: [...wallet.next], retired: wallet.retired.length };
   const updated = { ...record, backupProgress: { ...record.backupProgress, [kind]: saved } };
   await access('readwrite', updated);
   record = updated;
@@ -126,10 +137,9 @@ function show() {
   ui.ready = true;
   ui.hasWallet = Boolean(record);
   ui.open = Boolean(session);
-  ui.recovered = Boolean(session?.wallet.recovered);
-  ui.quickRestored = ui.recovered && record?.quickRestored === true;
+  ui.restorePending = Boolean(session?.wallet.recovered) && record?.restoreConfirmed !== true;
   ui.screen = 'home';
-  ui.sendMode = ui.recovered ? 'sweep' : 'single';
+  ui.sendMode = 'single';
   updateBackupStatus();
 }
 function lock() {
@@ -210,12 +220,11 @@ async function passkeyUnlock() {
   try { return open(wrappingKey, envelope.box); }
   finally { wrappingKey.fill(0); }
 }
-async function initializeWallet(wallet, key, recovery, { existing, restoredGroups, restoredFrom, quickRestored } = {}) {
+async function initializeWallet(wallet, key, recovery, { existing, restoredGroups, restoredFrom } = {}) {
   const passkey = await enroll(key);
   const updated = { ...existing, profile: PROFILE, vault: encryptWallet(key, wallet), recovery, passkey };
   if (restoredGroups) {
-    updated.backupProgress = { checked: { at: Date.now(), next: restoredFrom.next } };
-    updated.quickRestored = quickRestored;
+    updated.backupProgress = { checked: { at: Date.now(), next: restoredFrom.next, retired: restoredFrom.retired.length } };
   }
   await access('readwrite', updated);
   record = updated;
@@ -467,9 +476,7 @@ $('restore').addEventListener('submit', run(async (event, data) => {
     }, { full });
     ui.restoreScanned = null;
     status('Scan complete. Set up a passkey to finish restoring.');
-    await initializeWallet(restored.wallet, key, backup.recovery, {
-      restoredGroups: restored.groups, restoredFrom: wallet, quickRestored: ui.restoreTotal < 2 * MAX_ADDRESSES
-    });
+    await initializeWallet(restored.wallet, key, backup.recovery, { restoredGroups: restored.groups, restoredFrom: wallet });
     if (snapshot) status('Backup restored.', 'success');
   } finally {
     ui.restoreScanned = null;
@@ -477,7 +484,6 @@ $('restore').addEventListener('submit', run(async (event, data) => {
   }
 }));
 $('scan-restored').addEventListener('click', run(async () => {
-  if (!ui.quickRestored) return;
   clearPlan();
   ui.restoreScanned = 0;
   ui.restoreTotal = 2 * MAX_ADDRESSES;
@@ -485,17 +491,27 @@ $('scan-restored').addEventListener('click', run(async () => {
   try {
     const restored = await discoverWallet(session.wallet, (entries, retired) =>
       scanForRestore(entries, retired, count => { ui.restoreScanned = count; }));
-    const updated = { ...record, vault: encryptWallet(session.key, restored.wallet), quickRestored: false };
+    const wallet = { ...restored.wallet, recovered: session.wallet.recovered };
+    const updated = { ...record, vault: encryptWallet(session.key, wallet) };
     await access('readwrite', updated);
     record = updated;
-    session.wallet = restored.wallet;
-    ui.quickRestored = false;
+    session.wallet = wallet;
     updateBackupStatus();
     snapshot = restored.groups;
     draw(snapshot);
     await loadActivity(snapshot);
     status('Full scan complete.', 'success');
   } finally { ui.restoreScanned = null; }
+}));
+$('confirm-restore').addEventListener('click', run(async () => {
+  if (!ui.restorePending || !snapshot) return;
+  const updated = { ...record, restoreConfirmed: true };
+  await access('readwrite', updated);
+  record = updated;
+  ui.restorePending = false;
+  status('Your purse is ready to use.', 'success');
+  await nextTick();
+  $('home-receive').focus();
 }));
 $('recover-access').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget, passphrase = data.get('passphrase');
@@ -513,8 +529,8 @@ $('unlock').addEventListener('click', run(async () => {
 }));
 $('receive').addEventListener('click', run(async () => {
   clearPlan();
-  if (ui.recovered) return;
-  if (session.wallet.next[0] >= MAX_ADDRESSES) throw new Error('This purse has no available receive addresses. A restored purse is for recovery and spending.');
+  if (ui.restorePending) return;
+  if (session.wallet.next[0] >= MAX_ADDRESSES) throw new Error('This purse has no available receive addresses.');
   const wallet = structuredClone(session.wallet);
   const entry = reserve(wallet, 0);
   await saveWallet(wallet);
@@ -563,7 +579,7 @@ $('check-backup').addEventListener('submit', run(async (event, data) => {
   try {
     const result = checkCoverage(verified.wallet, session.wallet);
     if (result === 'different') throw new Error('This backup belongs to a different purse.');
-    await rememberBackup('checked', verified.wallet.next);
+    await rememberBackup('checked', verified.wallet);
     $('check-backup-panel').open = false;
     status(result === 'older' ? 'This backup opens. Use Full scan to look beyond its Quick restore range, or export a newer copy to save your latest records.' : '', 'success', 'backup');
     await nextTick();
@@ -573,7 +589,8 @@ $('check-backup').addEventListener('submit', run(async (event, data) => {
 }));
 $('send').addEventListener('submit', run(async (_, data) => {
   clearPlan();
-  const sweep = session.wallet.recovered || ui.sendMode === 'sweep';
+  const sweep = ui.sendMode === 'sweep';
+  if (ui.restorePending && !sweep) return;
   const recipients = ui.sendMode === 'batch' && !sweep
     ? data.get('recipients').trim().split(/\r?\n/).filter(line => line.trim()).map(line => {
       const parts = line.split(',').map(part => part.trim());

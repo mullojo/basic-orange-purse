@@ -42,6 +42,7 @@ button, a, input, textarea, summary { -webkit-tap-highlight-color: transparent; 
 .amount { font-size: clamp(2rem, 7vw, 3.7rem); font-weight: 860; letter-spacing: -.065em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .amount small { font-size: .4em; font-weight: 700; letter-spacing: 0; }
 .section-title { font-size: 1.25rem; font-weight: 820; letter-spacing: -.035em; }
+.address-records { display: grid; gap: .4rem; padding: .9rem 1rem; border-radius: .9rem; background: #f4f6f8; }
 .setup-box { max-width: 29rem; margin: 0 auto; }
 .segmented { display: flex; gap: .2rem; background: #eef0f4; padding: .25rem; border-radius: .9rem; margin-bottom: 1rem; }
 .segmented button { flex: 1; border-radius: .72rem; padding: .56rem .2rem; font-size: .85rem; font-weight: 720; }
@@ -102,6 +103,7 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
   border-radius: .95rem;
   background: #fff8f2;
 }
+.recovery-card.restore-confirmation { background: #eff8f3; border-color: #c5e6d6; }
 .recovery-card > div { flex: 1 1 10rem; }
 .recovery-card h2, .backup-steps h2 { font-size: .95rem; font-weight: 780; }
 .recovery-card p, .backup-steps p { color: var(--muted); font-size: .84rem; line-height: 1.5; }

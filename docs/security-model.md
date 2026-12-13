@@ -31,8 +31,8 @@ arrive at any old address.
 Retirement is durable before signing and broadcast. It is conservative and
 can persist even when a transaction never reached the network. A Web Lock
 serializes app operation within one origin. Separate devices using the same
-seed can conflict. Use a single active copy and sweep recovered funds to a
-fresh purse.
+seed can conflict. Use a single active copy. An optional transfer to a fresh
+purse is available when changing keys or when local address records are missing.
 
 ## Recovery and discovery
 
@@ -73,11 +73,12 @@ another full restore can discover it. A Quick restore can miss funds beyond
 its selected range. Check your expected balance and use Full scan if needed
 before sweeping.
 
-A restored purse cannot issue new receive addresses. Its sweep sends all
-observed funds minus the fee to one external destination, with no change.
-The sweep requires 1–100 confirmed coins and no observed pending coins.
-If discovery misses funds or the wallet exceeds the sweep limit, the
-prototype requires separate recovery tooling.
+Before resuming normal use, review the balance and shared addresses and
+confirm the restored purse. A newer backup can preserve unpaid addresses and
+local retirements that chain discovery cannot reconstruct. If those records
+are missing, Security offers an optional transfer to a fresh purse. This
+transfer sends all observed funds minus the fee to one external destination
+without change and requires 1–100 confirmed coins and no observed pending coins.
 
 ## Unlocked session
 

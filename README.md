@@ -45,7 +45,7 @@ and counts them under **Exposed or retired keys**.
 | **Exposure you can see** | Show sats with *no known exposure*, sats under *exposed or retired keys*, and *unknown* when history is inconsistent or unavailable. Show the number of inputs, signing keys, and previously concealed keys before approval. |
 | **Local key custody** | Derive keys from one 256-bit random seed in the browser. Chain queries use addresses. Seeds and extended public keys stay local. |
 | **Passkey access and encrypted recovery** | Wrap the random vault key with WebAuthn PRF and HKDF-SHA512 for local access, or Argon2id for portable recovery. Encrypt vault contents with XChaCha20-Poly1305. Require a fresh passkey assertion for signing. |
-| **Restore and sweep** | Authenticate backups before saving, rediscover used addresses on both branches within explicit scan limits, and sweep recovered funds to a fresh purse without reissuing potentially used addresses. |
+| **Restore and review** | Authenticate backups, rediscover addresses on both branches, and review the restored balance and address list before resuming use. Security offers a full scan and an optional transfer to a fresh purse. |
 | **Transaction and browser safeguards** | Validate Testnet4 destinations, verify previous transaction IDs and input scripts and amounts, and check the signed fee. Serve a local bundle from locked dependencies under a restrictive content security policy. |
 
 > **Phase 1 reduces long-lived public-key exposure.** A shared or broadcast
@@ -70,7 +70,8 @@ Open [localhost:4173](http://localhost:4173) and use one tab per origin.
 The hosted site and each localhost origin have separate browser storage.
 To move test funds to the hosted wallet, either send them to a fresh hosted
 receive address or restore an encrypted backup into an empty hosted purse
-and enroll a passkey for that host. A restored purse is sweep-only.
+and enroll a passkey for that host. Check the restored balance and address
+list before choosing which copy to keep active.
 Use a separate browser profile to demonstrate recovery into an empty purse.
 Phase 1 uses its own database and `.phase1-purse.json` backups. Earlier
 proof-of-concept exports require the corresponding historical version.
@@ -107,9 +108,10 @@ backup handy. Testnet4 balances, activity, and sending require a connection.
    a newer export when either branch uses its 10-address Quick restore buffer.
    In an empty browser profile, **Quick restore** checks the saved range plus
    10 addresses per branch. If the balance looks incomplete, run **Full scan**
-   from the restored purse to check all 250 receive and 250 change addresses.
-   A restored wallet uses **Sweep** to send to a fresh address from a
-   separate purse. [Recovery limits](docs/security-model.md#recovery-and-discovery)
+   under **Security** to check all 250 receive and 250 change addresses.
+   Choose **Everything looks right** after checking your balance and shared
+   addresses. To switch to new keys, use **Security → Move all funds**.
+   [Recovery limits](docs/security-model.md#recovery-and-discovery)
 
 **Recent activity** shows the net sats received or spent per transaction,
 including any network fee in the amount spent. Tap a row to open its

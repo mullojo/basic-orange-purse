@@ -13,7 +13,7 @@ exposure while keeping the spending-time risk of classical signatures.
 | Fresh receive and change | Each request reserves a new address. Change derives on branch 1. Durable state survives reload. | Derivation and vault checks. Live demonstration below. |
 | Whole-key spending | A payment drains every currently observed coin under each selected key. Groups containing pending coins are skipped. | Signed two-input fixture and sibling rejection test. |
 | Retirement and late payments | Persist retirement before broadcast. Amounts sent back to retired keys appear in the exposed balance after refresh. | Live demonstration below. |
-| Safe access and recovery | Authenticate before writing local state. Check both branches. Sweep to a fresh purse after restore. | Recovery and sweep tests. Live passkey and discovery demonstration below. |
+| Safe access and recovery | Authenticate before writing local state. Check both branches. Review the restored purse before resuming use or moving funds to new keys. | Recovery and sweep tests. Live passkey and discovery demonstration below. |
 | Transaction and dependency integrity | Verify previous transaction IDs, output amounts and scripts. Check the signed fee. Load a local bundle. | Synthetic signing tests and local build. |
 
 For the demo, record observed sats with no known exposure, sats tied to
@@ -32,7 +32,7 @@ detect off-chain public-key disclosure.
 2. Review a payment that one deposit could cover, leaving enough for
    change. For example, confirm two 10,000-sat deposits, then review a
    5,000-sat payment at 2 sat/vB. Use a destination controlled by a
-   separate Testnet4 purse. Choose **Review payment** with sweep off.
+   separate Testnet4 purse. Choose **Review payment**.
    Confirm the review selects two inputs and reveals one key. Check the
    fresh change address and fee before approving with the passkey.
 3. Open the accepted transaction by its ID in the Testnet4 explorer.
@@ -46,10 +46,11 @@ detect off-chain public-key disclosure.
    In a separate browser profile with an empty purse, try restoring with
    an incorrect passphrase. Verify that the app still offers to create or
    restore a purse. Retry with the correct passphrase and Quick restore.
-   Enroll a passkey after discovery. From the restored purse, run Full scan
+   Enroll a passkey after discovery. Under **Security**, run Full scan
    and confirm that the progress indicator reaches all 500 addresses.
-6. Verify the restored receive and change balances. In **Send**, enter
-   one fresh destination address by itself. Review the sweep and check
+6. Verify the restored receive and change balances, and choose **Everything
+   looks right**. To exercise the optional transfer, open **Security → Move
+   all funds** and enter a fresh destination address. Review the transfer and check
    that it consumes the observed confirmed funds and creates no change.
    Keep only one active copy when spending. Confirm that the old backup
    rediscovered the change address and the late deposit.
