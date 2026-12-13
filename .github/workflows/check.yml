@@ -19,8 +19,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - run: pnpm run build
-      - name: Stage the public wallet
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Stage the wallet and documentation
         run: node scripts/stage-pages.mjs
       - name: Upload GitHub Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

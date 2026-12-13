@@ -14,6 +14,7 @@ Runtime modules are installed from the package registry, locked by
 | [node-qrcode](https://github.com/soldair/node-qrcode) | Encode receive addresses on-device |
 | [Tailwind CSS](https://tailwindcss.com/) | Compile the local stylesheet at build time |
 | [esbuild](https://esbuild.github.io/) | Local build, development only |
+| [highlight.js](https://highlightjs.org/) | Syntax highlighting for documentation, build time only |
 
 The packages retain their licenses. mempool.space provides address history,
 UTXO data, previous transaction bytes, and Testnet4 broadcast. The app does

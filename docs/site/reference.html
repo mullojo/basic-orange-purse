@@ -1,0 +1,31 @@
+<h2 id="wallet">Wallet primitives</h2>
+<ul>
+<li><code>random()</code> and <code>bytes()</code> generate browser randomness and validate hex strings and requested lengths.</li>
+<li><code>newWallet()</code>, <code>derive()</code>, <code>entryFor()</code>, <code>entriesFor()</code> and <code>reserve()</code> create and enumerate the deterministic wallet and advance branch counters.</li>
+<li><code>validateWallet()</code>, <code>seal()</code>, <code>open()</code>, <code>encryptWallet()</code> and <code>decryptWallet()</code> enforce state constraints and encode authenticated vault records.</li>
+<li><code>passkeyKey()</code>, <code>wrapRecovery()</code> and <code>restoreBackup()</code> derive wrapping keys and recover the vault key. <code>discoverWallet()</code> reconstructs the address range from scan results.</li>
+<li><code>recipientFor()</code>, <code>outpoint()</code>, <code>planPayment()</code>, <code>sweepPayment()</code> and <code>buildTransaction()</code> validate destinations, identify coins, construct plans and sign transactions.</li>
+</ul>
+<p><a href="@repo/wallet.js">Open wallet.js</a></p>
+<h2 id="controller">Browser controller</h2>
+<ul>
+<li><code>start()</code>, <code>openDB()</code>, <code>access()</code>, <code>saveWallet()</code> and <code>initializeWallet()</code> acquire the tab lock, load encrypted state and commit wallet changes.</li>
+<li><code>assertion()</code>, <code>enroll()</code> and <code>passkeyUnlock()</code> connect the browser authenticator to the encrypted vault.</li>
+<li><code>status()</code>, <code>navigate()</code>, <code>changeMode()</code>, <code>show()</code>, <code>run()</code>, <code>scheduleLock()</code> and <code>lock()</code> manage screens, operation feedback and session lifetime.</li>
+<li><code>request()</code>, <code>inspect()</code>, <code>scan()</code>, <code>scanForRestore()</code> and <code>refresh()</code> retrieve and validate the observed chain view.</li>
+<li><code>watchReceive()</code>, <code>stopReceiveWatch()</code>, <code>clearAddress()</code>, <code>draw()</code> and <code>loadActivity()</code> present receive and history data.</li>
+<li><code>readBackup()</code>, <code>rememberBackup()</code> and <code>updateBackupStatus()</code> handle encrypted files and display recovery progress.</li>
+<li><code>clearPlan()</code> and <code>drawReview()</code> manage payment review. The Send and Broadcast handlers connect the review, passkey approval and signed transaction submission.</li>
+</ul>
+<p><a href="@repo/purse.js">Open purse.js</a> · <a href="@repo/purse-view.html">Open the Vue template</a></p>
+<h2 id="derived">Activity and backup state</h2>
+<ul>
+<li><code>summarizeActivity()</code> validates and deduplicates recent transactions and calculates their net effect on owned addresses.</li>
+<li><code>checkCoverage()</code> compares the backup's seed, counters and retirement set with the active purse.</li>
+<li><code>backupStatus()</code> distinguishes a new purse, requested download and verified backup.</li>
+<li><code>quickRestoreBuffer()</code> checks the closest branch boundary against recorded backup counts.</li>
+</ul>
+<p><a href="@repo/activity.js">Open activity.js</a> · <a href="@repo/backup-status.js">Open backup-status.js</a></p>
+<h2 id="build">Build and PWA entry points</h2>
+<p><code>build.mjs</code> compiles the wallet's Vue template and CSS and bundles the browser entry. <code>stage-pages.mjs</code> prepares deployable assets and builds the guides. The PWA's <code>install</code>, <code>activate</code> and <code>fetch</code> handlers manage its offline message and wallet navigation.</p>
+<p><a href="@repo/scripts/build.mjs">Open build.mjs</a> · <a href="@repo/scripts/stage-pages.mjs">Open stage-pages.mjs</a> · <a href="@repo/sw.js">Open sw.js</a></p>

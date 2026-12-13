@@ -15,6 +15,12 @@ Open the hosted wallet, create a purse with a WebAuthn PRF-capable passkey,
 and reserve a receive address for **Testnet4 bitcoin**. The link becomes
 available after the first GitHub Pages deployment.
 
+### [Read the wallet documentation ↗](https://mullojo.github.io/basic-orange-purse/docs/)
+
+Explore how the purse derives keys, receives and sends payments, restores
+backups, and updates as a PWA. Each guide links highlighted excerpts to the
+source, and the method reference maps the core code.
+
 [Run locally](#run-the-purse) ·
 [Follow the Testnet4 demo](docs/phase-1.md#live-testnet4-demonstration) ·
 [Read the security model](docs/security-model.md) ·
@@ -63,7 +69,8 @@ for the pinned pnpm is 22.13.
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run check
-python3 -m http.server 4173 --bind localhost
+node scripts/stage-pages.mjs
+python3 -m http.server 4173 --bind localhost --directory _site
 ```
 
 Open [localhost:4173](http://localhost:4173) and use one tab per origin.

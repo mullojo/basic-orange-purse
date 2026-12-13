@@ -1,0 +1,16 @@
+<h2 id="file">What the backup contains</h2>
+<p>The JSON export contains the purse profile, encrypted vault and passphrase recovery envelope. The passkey credential record stays in the local browser. The vault preserves the seed, address reservation counters and retirement records. Save the file and passphrase separately, where you can access both after losing a device.</p>
+<p><strong>Check a saved backup</strong> authenticates the file with the passphrase, verifies the purse identity and compares counters and retirement records. The backup screen distinguishes the last checked file from a download request and shows how many address records it captured, how many were retired and how many were added since. The green badge records successful verification. A newer export preserves recent local records.</p>
+<snippet file="wallet.js" symbol="restoreBackup" />
+<h2 id="scan">Quick restore and full scan</h2>
+<ul>
+<li><strong>Quick restore</strong> checks the recorded range plus 10 indices per branch, capped at 250 per branch. A backup with three total recorded addresses needs 23 address lookups, plus coin lookups for addresses with activity.</li>
+<li><strong>Full scan</strong> checks all 500 supported indices. Choose it during restore or later under Security when expected funds are missing. It can find later on-chain activity using an older backup. Unpaid addresses that were shared after the last backup and local-only retirement records may require a newer copy.</li>
+</ul>
+<p><code>discoverWallet()</code> extends each counter through the last observed used address and merges observed retirement into the saved records. <code>scanForRestore()</code> makes one request at a time, initially at least 1.5 seconds apart. On temporary failures, including a 429 that the browser can read or a fetch error that may hide one, it pauses for 20 seconds and then 60 seconds if needed. Pacing slows after each retry. A full scan takes at least 12 minutes.</p>
+<snippet file="wallet.js" symbol="discoverWallet" />
+<h2 id="buffer">When a newer file helps</h2>
+<p>Address reservations do not invalidate the seed in the backup. When either branch reaches the edge of its Quick restore buffer, the purse suggests a fresh export. Reserving addresses alone leaves no record on the blockchain. Binary search cannot find the last used address reliably because unused addresses may sit between funded ones.</p>
+<snippet file="backup-status.js" symbol="quickRestoreBuffer" />
+<h2 id="confirm">Confirm and resume</h2>
+<p>Restore opens the backup in an empty local vault, completes discovery and then enrolls a passkey. The restored purse asks the user to verify the balance and addresses. <strong>Everything looks right</strong> saves that confirmation and brings back normal Receive and Send. Use one active copy. If a shared unpaid address is missing, restore a newer copy where available or consider moving funds to fresh keys.</p>

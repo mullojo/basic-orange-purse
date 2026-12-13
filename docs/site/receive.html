@@ -1,0 +1,12 @@
+<h2 id="reserve">Reserve before displaying</h2>
+<p>Receive clones the wallet, calls <code>reserve(wallet, 0)</code> and saves the new counter in the encrypted vault. Only then does it encode the address as a <code>bitcoin:</code> QR code. Copy changes to Copied after the clipboard write completes. The next reservation gets a new address. Old reserved addresses remain in the monitored range so late payments still appear.</p>
+<snippet file="wallet.js" symbol="reserve" />
+<h2 id="watch">Watch for a deposit</h2>
+<p><code>watchReceive()</code> polls the address history about every eight seconds for up to two minutes. It skips polling while the page is hidden or another operation is busy. A payment can show Pending first and Confirmed later. When a deposit is detected, the purse clears the displayed address and refreshes its balance. Locking or starting another watcher aborts the current one.</p>
+<snippet file="purse.js" symbol="watchReceive" />
+<h2 id="observed-balance">Compute the observed balance</h2>
+<p><code>request()</code> uses the Testnet4 API with a default 15-second timeout. <code>scan()</code> inspects known addresses in batches of six. <code>inspect()</code> validates UTXO amounts, confirmation flags and outpoints, then checks the list against confirmed and pending funded-minus-spent counts and sums. <code>refresh()</code> records any newly observed exposure and reports unknown balances when a scan fails. These checks assess consistency within the service's response. The purse relies on the service for completeness.</p>
+<snippet file="purse.js" symbol="inspect" />
+<h2 id="activity">Count each transaction once</h2>
+<p><code>loadActivity()</code> fetches recent history for addresses with activity. <code>summarizeActivity()</code> deduplicates by transaction ID and computes the net difference between outputs to the purse and inputs spent from it. This accounts for change and fees without counting the same transaction again for each address. Pending rows come first and link out to the Testnet4 explorer. A partial history failure can leave the balance available while some activity is missing.</p>
+<snippet file="activity.js" symbol="summarizeActivity" />

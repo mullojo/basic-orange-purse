@@ -1,0 +1,16 @@
+<h2 id="derivation">One seed, two branches</h2>
+<p><code>newWallet()</code> creates one 32-byte seed with browser randomness. <code>derive()</code> follows <code>m/84'/1'/0'/branch/index</code>, with branch 0 for receiving and branch 1 for change. Each branch supports indices 0–249. <code>entryFor()</code> exposes the address and its position to callers. Signing uses the private key inside the derivation callback, and the temporary derivation nodes are wiped afterward.</p>
+<snippet file="wallet.js" symbol="derive" />
+<h2 id="encrypted-state">Encrypted state</h2>
+<p>The vault stores the seed, the next index on each branch and locally retired addresses. <code>validateWallet()</code> checks the seed size, counter bounds, recovery flag, and that retirement records refer to addresses in the recorded range. A separate random 32-byte vault key encrypts this state. <code>seal()</code> uses XChaCha20-Poly1305 with a fresh 24-byte nonce and the profile name as authenticated context. <code>open()</code> authenticates ciphertext before decoding.</p>
+<snippet file="wallet.js" symbol="seal" />
+<h2 id="unlock">Two ways to unlock</h2>
+<ul>
+<li><strong>Passkey.</strong> <code>enroll()</code> creates a credential and requests a WebAuthn PRF assertion. The PRF result and salt derive a wrapping key through HKDF-SHA512. The passkey record contains a credential ID, salt and wrapped vault key.</li>
+<li><strong>Recovery passphrase.</strong> <code>wrapRecovery()</code> uses Argon2id with a random salt, 64 MiB, three passes and one lane. It wraps the same vault key independently. This envelope travels with the encrypted backup.</li>
+</ul>
+<snippet file="wallet.js" symbol="wrapRecovery" />
+<h2 id="storage">Storage and session boundaries</h2>
+<p><code>start()</code> checks for a secure context, WebAuthn and Web Locks. It acquires the profile's lock and opens IndexedDB, which holds one purse per profile and origin. <code>access()</code> resolves on transaction completion. <code>saveWallet()</code> updates the in-memory record after the encrypted write succeeds, before showing a newly reserved address.</p>
+<p><code>run()</code> protects actions with a busy flag and catches failures for the interface. After five minutes of inactivity, <code>lock()</code> wipes the session's key buffer, stops the receive watcher and clears the balance, address, activity and review. JavaScript memory cleanup is best effort. Browser compromise can expose an unlocked wallet.</p>
+<snippet file="purse.js" symbol="saveWallet" />

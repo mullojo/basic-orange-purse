@@ -29,3 +29,4 @@ await Promise.all([
   'assets/purse-192.png', 'assets/purse-512.png', 'assets/share.jpg'
 ].map(path => copyFile(new URL(path, root), new URL(path, site))));
 await writeFile(new URL('index.html', site), html);
+await import('./build-docs.mjs');

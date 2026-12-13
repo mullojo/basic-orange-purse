@@ -1,0 +1,20 @@
+<h2 id="local">Build and run locally</h2>
+<p>Use the Node.js and pnpm versions specified in <a href="@repo/package.json">package.json</a>. Build once and stage the Pages layout to preview both the wallet and the guides.</p>
+<pre><code class="language-bash">
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm run build
+node scripts/stage-pages.mjs
+python3 -m http.server 8080 --directory _site
+</code></pre>
+<p>Open <code>http://localhost:8080/</code> for the purse and <code>http://localhost:8080/docs/</code> for these guides. Wallet setup requires a browser and authenticator with WebAuthn PRF support. Test a funded recovery with a separate profile so the local vault is empty.</p>
+<h2 id="publication">Publish on GitHub Pages</h2>
+<p>The <a href="@repo/.github/workflows/check.yml">Check workflow</a> installs locked dependencies, runs tests, and builds the wallet. A successful main-branch build stages and deploys the same static artifact. <a href="@repo/scripts/stage-pages.mjs">stage-pages.mjs</a> rewrites asset URLs to content-hashed filenames and adds the documentation module to the artifact. Guides have their own HTML files and use relative links so direct navigation works below the repository prefix.</p>
+<p>The release version comes from <code>package.json</code>. GitHub Actions adds the run number and attempt to the wallet's small build label. Use that label when comparing Chrome and an installed PWA after a deployment.</p>
+<h2 id="installed">Update the installed purse</h2>
+<p><a href="@repo/manifest.webmanifest">The web manifest</a> defines the install name, icons, stable app ID and start URL. <a href="@repo/sw.js">The service worker</a> tries the network on wallet navigation. Its only cached file is the static offline message. The staged build gives that cache a new identifier and activation removes obsolete purse caches for the same scope. An open page can finish its operation before reload.</p>
+<h2 id="docs-module">Maintain these guides</h2>
+<p>Guide content lives under <code>docs/site/</code>. <a href="@repo/scripts/build-docs.mjs">build-docs.mjs</a> emits static pages, compiles Tailwind CSS 4, bundles Vue 3 for navigation filtering and copy buttons, and highlights snippets with highlight.js during the build. A snippet names a source file and method. The build takes the excerpt directly from the repository and, on GitHub Actions, links to that exact revision. A missing snippet fails staging.</p>
+<h2 id="verification">What the tests cover</h2>
+<p>The Node tests cover backup authentication, quick and full address discovery, buffer reminders, signed transaction fixtures, and activity summaries. They simulate chain data. A live demo exercises Testnet4, browser passkeys, the installed PWA and explorer links. Record the build label, browser and passkey provider when reporting a result.</p>
+<p><a href="@repo/docs/testing.md">Testing checklist</a> · <a href="@repo/docs/phase-1.md">Phase 1 demo</a> · <a href="@repo/docs/HUMAN_VALUE_BLOCKS.md">Human Value Blocks</a></p>
