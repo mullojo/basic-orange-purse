@@ -15,15 +15,14 @@ Method: [Human Value Blocks guide](https://github.com/mullojo/background-removal
 The published guide was fetched and compared with its local copy during review.
 Cutout's allocations are examples only; none are transferred into this ledger.
 
-## Current record · through December 11, 2026
+## Current record · through December 12, 2026
 
-**13 VBs ≈ 13 human hours · $1,300 of contributed human value.**
+**15 VBs ≈ 15 human hours · $1,500 of contributed human value.**
 
-The November 1 baseline was **10 VBs / $1,000**. The December 5 Phase 1
-implementation and documentation added **2 VBs / $200**. The December 6–11
-documentation review, wallet redesign, and README update add **1 VB / $100**.
-All allocations are provisional and await contributor review. Work dates use
-America/Los_Angeles.
+The December 11 baseline was **13 VBs / $1,300**. The December 12
+publishing, wallet activity, and recovery work adds **2 VBs / $200**.
+The allocations are provisional and await contributor review. Work dates
+use America/Los_Angeles.
 
 ## September 9, 2026 · architecture and a practical starting scope
 
@@ -173,6 +172,36 @@ allocation.
 
 **Provisional estimate. Contributor review pending.**
 
+## December 12, 2026 · hosted wallet, activity, and recovery
+
+🟩 Published and tried the Testnet4 purse 🌐🍊 — **1 VB · $100**
+
+🟧 Shaped activity and backup feedback 💬🔐 — **1 VB · $100**
+
+**Period total: 2 VBs ≈ 2 human hours · $200 of contributed value.**
+
+Bob configured GitHub Pages, reran the deployment, confirmed the hosted wallet
+loaded, and tried receiving 5,000 Testnet4 sats. He directed the installable app,
+link previews, receive polling, and transaction history. He also guided the
+backup and passphrase storage advice, reported the backup export screen error,
+confirmed recovery worked after a hard refresh, and supplied screenshots to
+refine the success and reminder states.
+
+This is one rounded estimate for the combined contribution. The scope starts
+after ledger commit `5594714` and ends at `d4f989b`. The wider Bitcoin Risk
+Model research and AI execution carry no separate allocation here. Bob's live
+reports cover the hosted wallet, incoming test sats, and backup recovery. The
+record does not establish separate live checks of installation, social preview
+rendering, or a funded send.
+
+| Milestone | Evidence | Contribution |
+| --- | --- | --- |
+| GitHub Pages launch | `ff8366e`, `fc6df8e`, and the reported successful deployment | Site setup, deployment troubleshooting, and retesting after the stale bundle report |
+| Installable wallet and activity | `3392673` and the Testnet4 receive report | Direction for the PWA, share preview, receive polling, and transaction history |
+| Backup and recovery | `926136e`, `3392673`, `d4f989b`, and backup screenshots | Storage guidance, export bug report, recovery feedback, and clearer success states |
+
+**Provisional estimate. Contributor review pending.**
+
 ## Cumulative ledger
 
 | Period (America/Los_Angeles) | Contributor | Contribution | VBs | Human value | Status |
@@ -183,9 +212,10 @@ allocation.
 | November 1, 2026 | Bob | Standalone repository preparation and publishing | 1 | $100 | Provisional; review pending |
 | December 5, 2026 | Bob | Phase 1 design, Testnet4 demo and milestone documentation direction | 2 | $200 | Provisional; review pending |
 | December 6–11, 2026 | Bob | Wallet redesign and documentation direction | 1 | $100 | Provisional; review pending |
-| **Total through December 11** | | | **13** | **$1,300** | **Provisional** |
+| December 12, 2026 | Bob | Hosted wallet, activity, and recovery | 2 | $200 | Provisional; review pending |
+| **Total through December 12** | | | **15** | **$1,500** | **Provisional** |
 
-Period category rows and this table describe the same thirteen blocks. Do not add
+Period category rows and this table describe the same fifteen blocks. Do not add
 them together. Repeating this review adds zero blocks without new unallocated
 work or an explicit adjustment. Preserve these period totals; record future
 revisions as dated signed adjustments with a reason and review status.

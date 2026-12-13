@@ -146,11 +146,11 @@ provide the background for the current prototype.
 
 ## Human Value Blocks
 
-**13 VBs ≈ 13 human hours · $1,300 of contributed value** through
-December 11, 2026. The latest provisional entry adds **1 VB / $100**
-for wallet design direction, documentation review, and Q1–Q4 roadmap
-guidance. The ledger records the earlier milestones and the voluntary
-gift-support baseline. [Human Value Blocks ledger](docs/HUMAN_VALUE_BLOCKS.md)
+**15 VBs ≈ 15 human hours · $1,500 of contributed value** through
+December 12, 2026. The latest provisional entry adds **2 VBs / $200**
+for GitHub Pages publishing, Testnet4 testing, and direction on the
+installable wallet, activity feed, and backup and recovery experience.
+[Human Value Blocks ledger](docs/HUMAN_VALUE_BLOCKS.md)
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [Third-party dependencies](THIRD_PARTY.md) · [MIT license](LICENSE)
