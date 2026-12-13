@@ -22,8 +22,9 @@ jobs:
       - name: Stage the public wallet
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          mkdir -p _site/dist
-          cp index.html _site/
+          mkdir -p _site/dist _site/assets
+          cp index.html manifest.webmanifest offline.html sw.js _site/
+          cp assets/purse-192.png assets/purse-512.png assets/share.jpg _site/assets/
           cp dist/purse.js dist/purse.css _site/dist/
       - name: Upload GitHub Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -74,3 +74,11 @@ Serve from a dedicated trusted origin and keep backups outside the server root.
 
 The [Phase 1 demo](phase-1.md) documents the at-rest security benefit and
 the remaining spending-time exposure.
+
+
+The installed web app uses the same Testnet4 API as the browser wallet.
+During the two-minute receive watch, the app checks the newly reserved
+address while the page is active. Recent activity is derived from the
+service's address histories and remains in memory until lock. The service
+worker caches only the static offline message. Wallet JavaScript, vault
+data, and API responses are outside its cache.

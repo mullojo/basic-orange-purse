@@ -77,10 +77,32 @@
             <ArrowRight :size="15" aria-hidden="true" />
           </button>
         </section>
+        <section class="mt-8" aria-labelledby="activity-title">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h2 id="activity-title" class="section-title">Recent activity</h2>
+            <button id="refresh" class="button text-button" :disabled="ui.busy"><RefreshCw :size="16" aria-hidden="true" /> Refresh</button>
+          </div>
+          <p v-if="ui.activityError" class="help mb-3">Some activity couldn’t be loaded. Refresh to try again.</p>
+          <p v-else-if="!ui.activity.length" class="help">No payments found yet.</p>
+          <ul class="activity">
+            <li v-for="item in ui.activity.slice(0, ui.activityLimit)" :key="item.id">
+              <a class="payment-row" :href="txUrl(item.id)" target="_blank" rel="noopener noreferrer">
+                <span class="signal" :class="item.change > 0 ? 'green' : 'amber'">
+                  <ArrowDownLeft v-if="item.change > 0" :size="18" aria-hidden="true" />
+                  <ArrowUpRight v-else :size="18" aria-hidden="true" />
+                </span>
+                <span><strong>{{ item.label }}</strong><small>{{ item.confirmed ? 'Confirmed' : 'Pending' }}<template v-if="item.time"> · {{ dateLabel(item.time) }}</template></small></span>
+                <strong class="payment-amount">{{ item.change > 0 ? '+' : item.change < 0 ? '−' : '' }}{{ sats(Math.abs(item.change)) }}</strong>
+                <ExternalLink :size="14" aria-label="View on mempool.space (opens in a new tab)" />
+              </a>
+            </li>
+          </ul>
+          <button v-if="ui.activity.length > ui.activityLimit" class="button text-button mt-3" @click="ui.activityLimit += 12">Show more activity</button>
+        </section>
+
         <section class="mt-8 sm:mt-10" aria-labelledby="exposure-title">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <h2 id="exposure-title" class="section-title">Key exposure</h2>
-            <button id="refresh" class="button text-button" :disabled="ui.busy"><RefreshCw :size="16" aria-hidden="true" /> Refresh</button>
           </div>
           <div class="exposure-row"><span class="signal green"><ShieldCheck :size="19" aria-hidden="true" /></span><span>No known key exposure</span><strong>{{ ui.concealed === null ? 'Unknown' : sats(ui.concealed) }}</strong></div>
           <div class="exposure-row"><span class="signal amber"><ShieldAlert :size="19" aria-hidden="true" /></span><span>Exposed or retired keys</span><strong>{{ ui.exposed === null ? 'Unknown' : sats(ui.exposed) }}</strong></div>
@@ -112,6 +134,14 @@
         <p v-if="ui.backupStatus === 'new' && !ui.address" class="help text-center mb-4">
           Before funding this purse, consider <button type="button" class="inline-link" :disabled="ui.busy" @click="navigate('backup')">making a backup</button>.
         </p>
+        <div v-if="ui.watching || ui.paymentDetected || ui.watchError" class="receive-watch" aria-live="polite">
+          <template v-if="ui.paymentDetected">
+            <strong>{{ sats(ui.paymentDetected.change) }} received · {{ ui.paymentDetected.confirmed ? 'Confirmed' : 'Pending' }}</strong>
+            <a :href="txUrl(ui.paymentDetected.id)" target="_blank" rel="noopener noreferrer">View transaction ↗</a>
+          </template>
+          <p v-else-if="ui.watchError">Couldn’t check for a payment. {{ ui.watching ? 'Retrying…' : 'Refresh from the purse home.' }}</p>
+          <p v-else>Watching for a deposit for up to two minutes.</p>
+        </div>
         <div v-show="ui.address" class="receive-result">
           <div class="qr-frame" v-show="ui.qr"><canvas id="receive-qr" role="img" aria-label="QR code for the displayed Testnet4 address"></canvas></div>
           <div class="address-box"><code>{{ ui.address }}</code><button id="copy" class="button primary" :disabled="ui.busy"><Copy :size="17" aria-hidden="true" /> Copy</button></div>
@@ -143,6 +173,7 @@
           <label>Fee rate <span class="input-suffix"><input name="rate" type="number" value="2" min="1" max="100" inputmode="numeric" required :disabled="ui.busy"><span>sat/vB</span></span></label>
           <button class="button primary w-full" :disabled="ui.busy">Review {{ ui.sendMode === 'sweep' ? 'sweep' : 'payment' }} <ArrowRight :size="18" aria-hidden="true" /></button>
         </form>
+        <p v-if="ui.lastBroadcast" class="help mt-4"><a :href="txUrl(ui.lastBroadcast)" target="_blank" rel="noopener noreferrer">View last broadcast on mempool.space ↗</a></p>
         <div v-show="ui.review" class="review" ref="reviewEl" tabindex="-1">
           <h2 class="section-title mb-3">Review Testnet4 payment</h2>
           <p v-for="line in ui.review || []" :key="line">{{ line }}</p>

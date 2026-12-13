@@ -76,6 +76,14 @@ Phase 1 uses its own database and `.phase1-purse.json` backups. Earlier
 proof-of-concept exports require the corresponding historical version.
 Keep recovery files outside the served directory.
 
+### Install on your device
+
+Open the hosted wallet over HTTPS. Look for **Install** in a supported
+browser, or use Safari’s **Share → Add to Home Screen** on iPhone. Open your
+existing purse in the installed app before relying on it. Browser profiles
+and some installed web apps can have separate storage. Keep your checked
+backup handy. Testnet4 balances, activity, and sending require a connection.
+
 ### Use the purse
 
 1. **Create and unlock.** Set a unique recovery passphrase of at least 16
@@ -83,7 +91,9 @@ Keep recovery files outside the served directory.
    approves signing. Keep the recovery passphrase separately.
 2. **Receive.** Open **Receive**, reserve a fresh address, then scan the QR
    code or copy the address. Use Testnet4 sats and one address per payment
-   request. Select **Refresh** on the purse home to update observed funds.
+   request. The purse watches the new address for two minutes while the app
+   is open. A detected deposit shows **Pending** or **Confirmed** and links
+   to the Testnet4 explorer. After the watch ends, use **Refresh**.
 3. **Send.** Choose **Single** for one destination or **Batch** for up to
    20 lines in `address, sats` format. Use a native
    SegWit destination on Testnet4, at least 546 sats per recipient, and a
@@ -97,6 +107,12 @@ Keep recovery files outside the served directory.
    an empty browser profile, enroll a passkey, and confirm your funds.
    A restored wallet uses **Sweep** to send to a fresh address from a
    separate purse. [Recovery limits](docs/security-model.md#recovery-and-discovery)
+
+**Recent activity** shows the net sats received or spent per transaction,
+including any network fee in the amount spent. Tap a row to open its
+Testnet4 explorer page. The list uses recent history from each known address
+and groups matching transactions into one row. Refresh to check for new
+confirmations or payments after the receive watcher stops.
 
 ## Testnet4 progress
 

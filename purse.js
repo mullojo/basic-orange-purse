@@ -4,6 +4,7 @@ import {
   ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert, ShieldCheck, Upload, Wallet
 } from '@lucide/vue';
 import QRCode from 'qrcode';
+import { summarizeActivity } from './activity.js';
 import { render } from 'purse-template';
 import { backupStatus, checkCoverage } from './backup-status.js';
 import {
@@ -12,7 +13,11 @@ import {
   recipientFor, reserve, restoreBackup, seal, sweepPayment, wrapRecovery
 } from './wallet.js';
 
-const API = 'https://mempool.space/testnet4/api';
+const EXPLORER = 'https://mempool.space/testnet4';
+const API = EXPLORER + '/api';
+const txUrl = id => EXPLORER + '/tx/' + id;
+const WATCH_DURATION = 120_000;
+const WATCH_INTERVAL = 8_000;
 const $ = id => document.getElementById(id);
 const hex = array => Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
 const fmt = n => n.toLocaleString();
@@ -20,7 +25,9 @@ const sats = n => fmt(n) + ' sats';
 const ui = reactive({
   ready: false, hasWallet: false, open: false, recovered: false, busy: false,
   setup: 'create', screen: 'home', sendMode: 'single', message: '', error: false,
-  address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null
+  address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null,
+  activity: [], activityError: false, activityLimit: 6,
+  watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
 const reviewEl = ref(null);
 const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }, { id: 'sweep', label: 'Sweep' }];
@@ -30,6 +37,7 @@ function status(message, error = false) {
 }
 let db, record, session, plan, lockTimer, lease;
 let snapshot = null;
+let receiveWatch;
 function clearPlan() {
   plan = null;
   ui.review = null;
@@ -59,14 +67,6 @@ async function changeMode(mode) {
   await nextTick();
   ($('send').elements.address || $('send').elements.recipients)?.focus();
 }
-createApp({
-  render,
-  components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy,
-    Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
-    ShieldCheck, Upload, Wallet },
-  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel })
-}).mount('#app');
-
 function updateBackupStatus() {
   const progress = record?.backupProgress ?? {};
   ui.backupStatus = backupStatus(progress, record?.backupRevision ?? 0);
@@ -127,6 +127,13 @@ function show() {
 function lock() {
   session?.key.fill(0);
   session = null;
+  stopReceiveWatch();
+  ui.paymentDetected = null;
+  ui.watchError = false;
+  ui.lastBroadcast = null;
+  ui.activity = [];
+  ui.activityError = false;
+  ui.activityLimit = 6;
   snapshot = null;
   clearTimeout(lockTimer);
   clearAddress();
@@ -206,7 +213,7 @@ async function initializeWallet(wallet, key, recovery, existing = undefined) {
 }
 
 async function request(path, asText = false, options = {}) {
-  const response = await fetch(API + path, { ...options, cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+  const response = await fetch(API + path, { ...options, cache: 'no-store', signal: options.signal ?? AbortSignal.timeout(15_000) });
   if (!response.ok) throw new Error(`Testnet4 service returned HTTP ${response.status}.`);
   return asText ? response.text() : response.json();
 }
@@ -267,7 +274,76 @@ function draw(groups) {
   ui.total = snapshot ? totals.concealed + totals.exposed : null;
   ui.history = groups.map(({ entry, exposure }) => ({ ...entry, exposure }));
 }
-async function refresh() {
+async function loadActivity(groups) {
+  const addresses = new Set(groups.map(group => group.entry.address));
+  const used = groups.filter(group => group.used);
+  const pages = [];
+  let failed = false;
+  for (let i = 0; i < used.length; i += 6) {
+    const results = await Promise.allSettled(used.slice(i, i + 6).map(async ({ entry }) => {
+      const txs = await request('/address/' + entry.address + '/txs');
+      if (!Array.isArray(txs) || txs.length > 100) throw new Error('Unexpected transaction list.');
+      // Validate each address response independently so one failure stays local.
+      summarizeActivity(txs, addresses);
+      return txs;
+    }));
+    for (const result of results) {
+      if (result.status === 'fulfilled') pages.push(...result.value);
+      else failed = true;
+    }
+  }
+  ui.activity = summarizeActivity(pages, addresses);
+  ui.activityError = failed;
+}
+
+function stopReceiveWatch() {
+  clearTimeout(receiveWatch?.timer);
+  clearTimeout(receiveWatch?.deadline);
+  receiveWatch?.controller.abort();
+  receiveWatch = null;
+  ui.watching = false;
+}
+
+function watchReceive(entry) {
+  stopReceiveWatch();
+  const watch = { end: Date.now() + WATCH_DURATION, controller: new AbortController() };
+  receiveWatch = watch;
+  watch.deadline = setTimeout(stopReceiveWatch, WATCH_DURATION);
+  ui.watching = true;
+  ui.watchError = false;
+  ui.paymentDetected = null;
+  const poll = async () => {
+    if (receiveWatch !== watch) return;
+    if (Date.now() >= watch.end) return stopReceiveWatch();
+    if (!ui.busy && !document.hidden) {
+      try {
+        const signal = AbortSignal.any([watch.controller.signal, AbortSignal.timeout(Math.min(15_000, watch.end - Date.now()))]);
+        const txs = await request('/address/' + entry.address + '/txs', false, { signal });
+        if (receiveWatch !== watch) return;
+        if (!Array.isArray(txs) || txs.length > 100) throw new Error('Unexpected transaction list.');
+        const rows = summarizeActivity(txs, new Set([entry.address]));
+        const deposit = rows.find(row => row.change > 0);
+        ui.watchError = false;
+        if (!ui.busy && (deposit?.id !== ui.paymentDetected?.id || deposit?.confirmed !== ui.paymentDetected?.confirmed)) {
+          ui.paymentDetected = deposit ?? null;
+          if (deposit && ui.address === entry.address) clearAddress();
+          ui.busy = true;
+          try { await refresh({ quiet: true }); }
+          finally { ui.busy = false; }
+        }
+      } catch {
+        if (receiveWatch === watch && Date.now() < watch.end) ui.watchError = true;
+      }
+    }
+    if (receiveWatch === watch) {
+      if (Date.now() >= watch.end) stopReceiveWatch();
+      else watch.timer = setTimeout(poll, Math.min(WATCH_INTERVAL, watch.end - Date.now()));
+    }
+  };
+  watch.timer = setTimeout(poll, WATCH_INTERVAL);
+}
+
+async function refresh({ quiet = false } = {}) {
   snapshot = null;
   draw([]);
   try {
@@ -280,11 +356,14 @@ async function refresh() {
       clearAddress();
     }
     draw(snapshot);
-    status('Testnet4 exposure view refreshed. Off-chain disclosure is outside this view.');
+    await loadActivity(snapshot);
+    if (!quiet) status('Testnet4 view refreshed.');
   } catch (error) {
     snapshot = null;
     draw([]);
-    status('Exposure unknown. ' + error.message, true);
+    ui.activity = [];
+    ui.activityError = true;
+    if (!quiet) status('Exposure unknown. ' + error.message, true);
   }
 }
 function drawReview(payment, groups, change) {
@@ -297,6 +376,14 @@ function drawReview(payment, groups, change) {
   ui.review = lines;
   nextTick(() => reviewEl.value?.focus());
 }
+
+createApp({
+  render,
+  components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy,
+    Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
+    ShieldCheck, Upload, Wallet },
+  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel, txUrl })
+}).mount('#app');
 
 $('create').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget;
@@ -343,6 +430,7 @@ $('receive').addEventListener('click', run(async () => {
   await saveWallet(wallet);
   clearAddress();
   ui.address = entry.address;
+  watchReceive(entry);
   try {
     await QRCode.toCanvas($('receive-qr'), 'bitcoin:' + entry.address, {
       errorCorrectionLevel: 'M', margin: 4, scale: 6, color: { dark: '#311a16', light: '#ffffff' }
@@ -449,6 +537,7 @@ $('broadcast').addEventListener('click', run(async () => {
     } catch {
       throw new Error(`Broadcast outcome unknown for ${tx.id}. Check Testnet4 before retrying. Input keys remain retired.`);
     }
+    ui.lastBroadcast = tx.id;
     $('send').reset();
     await refresh();
     status(`Testnet4 accepted ${tx.id}. Export an updated backup.${snapshot ? '' : ' Exposure is unknown until the next successful refresh.'}`);
@@ -468,3 +557,9 @@ async function start() {
   });
 }
 start().catch(error => status(error.message, true));
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
+    console.warn('Could not register the wallet service worker.', error);
+  });
+}

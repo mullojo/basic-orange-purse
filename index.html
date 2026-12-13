@@ -4,8 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fd5909">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://mempool.space; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; connect-src https://mempool.space; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Basic Orange Purse · Testnet4</title>
+  <meta name="description" content="A local-first Testnet4 wallet with passkeys, encrypted recovery, and exposure-aware payments.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Basic Orange Purse · Testnet4">
+  <meta property="og:description" content="Try a local-first Bitcoin purse with test sats.">
+  <meta property="og:url" content="https://mullojo.github.io/basic-orange-purse/">
+  <meta property="og:image" content="https://mullojo.github.io/basic-orange-purse/assets/share.jpg">
+  <meta property="og:image:alt" content="Basic Orange Purse, a Bitcoin wallet for Testnet4">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/purse-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./assets/purse-192.png">
   <link rel="stylesheet" href="./dist/purse.css">
   <script type="module" src="./dist/purse.js"></script>
 </head>
