@@ -60,6 +60,23 @@
           <button v-if="!ui.recovered" class="button dark action" @click="navigate('receive')"><ArrowDownLeft :size="22" aria-hidden="true" /> Receive</button>
           <button class="button primary action" :class="{ 'col-span-2': ui.recovered }" @click="navigate('send')"><ArrowUpRight :size="22" aria-hidden="true" /> {{ ui.recovered ? 'Sweep funds' : 'Send' }}</button>
         </div>
+        <section class="recovery-card" aria-labelledby="recovery-title">
+          <span class="signal" :class="ui.backupStatus === 'checked' ? 'green' : 'amber'">
+            <ShieldCheck v-if="ui.backupStatus === 'checked'" :size="19" aria-hidden="true" />
+            <ShieldAlert v-else :size="19" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="recovery-title">{{ { new: 'Make a recovery backup', exported: 'Check your saved backup', older: 'Update your backup', checked: 'Backup checked' }[ui.backupStatus] }}</h2>
+            <p v-if="ui.backupStatus === 'checked'">Checked on {{ dateLabel(ui.checkedAt) }}</p>
+            <p v-else-if="ui.backupStatus === 'exported'">Open the saved file with your recovery passphrase.</p>
+            <p v-else-if="ui.backupStatus === 'older'">Your purse records have changed since the last backup step.</p>
+            <p v-else>Keep an encrypted copy you can access if you lose this device.</p>
+          </div>
+          <button class="button secondary" :disabled="ui.busy" @click="navigate('backup')">
+            {{ ui.backupStatus === 'checked' ? 'Manage' : ui.backupStatus === 'exported' ? 'Check backup' : 'Back up' }}
+            <ArrowRight :size="15" aria-hidden="true" />
+          </button>
+        </section>
         <section class="mt-8 sm:mt-10" aria-labelledby="exposure-title">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <h2 id="exposure-title" class="section-title">Key exposure</h2>
@@ -82,7 +99,7 @@
             </ul>
           </details>
         </section>
-        <div class="utility"><button class="button text-button" @click="navigate('backup')"><Download :size="18" aria-hidden="true" /> Backup</button><button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button></div>
+        <div class="utility"><button class="button text-button" @click="navigate('backup')"><Download :size="18" aria-hidden="true" /> Recovery options</button><button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button></div>
       </section>
 
       <section v-show="ui.screen === 'receive'" aria-labelledby="receive-title">
@@ -92,6 +109,9 @@
           <h1 id="receive-title">Receive bitcoin</h1>
           <p>Use a fresh address for each Testnet4 payment request.</p>
         </div>
+        <p v-if="ui.backupStatus === 'new' && !ui.address" class="help text-center mb-4">
+          Before funding this purse, consider <button type="button" class="inline-link" :disabled="ui.busy" @click="navigate('backup')">making a backup</button>.
+        </p>
         <div v-show="ui.address" class="receive-result">
           <div class="qr-frame" v-show="ui.qr"><canvas id="receive-qr" role="img" aria-label="QR code for the displayed Testnet4 address"></canvas></div>
           <div class="address-box"><code>{{ ui.address }}</code><button id="copy" class="button primary" :disabled="ui.busy"><Copy :size="17" aria-hidden="true" /> Copy</button></div>
@@ -138,9 +158,34 @@
         <div class="intro">
           <span class="feature-icon"><Download :size="28" aria-hidden="true" /></span>
           <h1 id="backup-title">Back up your purse</h1>
-          <p>Save your encrypted backup after receiving address reservations or spending. Keep the recovery passphrase separately.</p>
+          <p>You’ll need the encrypted file and your recovery passphrase to restore on another device.</p>
         </div>
-        <button id="backup" class="button primary mx-auto" :disabled="ui.busy"><Download :size="18" aria-hidden="true" /> Export encrypted backup</button>
+        <ol class="backup-steps">
+          <li>
+            <span class="signal amber"><KeyRound :size="19" aria-hidden="true" /></span>
+            <div><h2>Save your recovery passphrase</h2><p>Use Apple Passwords, Proton Pass, 1Password, or another encrypted password manager you can open from another device.</p></div>
+          </li>
+          <li>
+            <span class="signal amber"><Download :size="19" aria-hidden="true" /></span>
+            <div><h2>Save the encrypted file separately</h2><p>Move it somewhere private you can reach from another device, such as iCloud Drive, Dropbox, or an encrypted backup drive. Keep the passphrase out of the same folder or shared account.</p>
+              <button id="backup" class="button primary mt-3" :disabled="ui.busy"><Download :size="18" aria-hidden="true" /> Export encrypted backup</button>
+              <p v-if="ui.exportedAt" class="mt-2">Last download requested {{ dateLabel(ui.exportedAt) }}</p>
+            </div>
+          </li>
+        </ol>
+        <details id="check-backup-panel" class="disclosure mt-4">
+          <summary>Check a saved backup</summary>
+          <p class="help mt-2">Choose the file from wherever you saved it. We’ll check it on this device without replacing your open purse.</p>
+          <form id="check-backup" class="mt-4 space-y-4">
+            <label>Encrypted backup <input name="file" type="file" accept=".json,application/json" required :disabled="ui.busy"></label>
+            <label>Recovery passphrase <input name="passphrase" type="password" maxlength="512" autocomplete="current-password" required :disabled="ui.busy"></label>
+            <button class="button primary" :disabled="ui.busy">{{ ui.busy ? 'Checking…' : 'Check backup' }}</button>
+          </form>
+        </details>
+        <details class="disclosure mt-3">
+          <summary>Moving to another device?</summary>
+          <p class="help mt-2">Check a fresh copy here first. On the other device, open an empty purse, choose Restore backup, and enroll a passkey. Confirm the expected funds appear and review a sweep to a fresh purse before clearing the original browser.</p>
+        </details>
       </section>
     </div>
   </div>

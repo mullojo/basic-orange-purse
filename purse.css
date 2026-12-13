@@ -88,3 +88,21 @@ summary { cursor: pointer; color: #3d4658; font-size: .88rem; font-weight: 730; 
 .review p { overflow-wrap: anywhere; margin: .4rem 0; font-size: .88rem; }
 footer { margin-top: .9rem; color: #301409; font-size: .8rem; font-weight: 730; }
 footer a { display: inline-flex; align-items: center; gap: .35rem; text-decoration: underline; text-underline-offset: .17em; }
+
+.recovery-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.2rem;
+  padding: .85rem;
+  border: 1px solid #f4ddcd;
+  border-radius: .95rem;
+  background: #fff8f2;
+}
+.recovery-card > div { flex: 1 1 10rem; }
+.recovery-card h2, .backup-steps h2 { font-size: .95rem; font-weight: 780; }
+.recovery-card p, .backup-steps p { color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.backup-steps { display: grid; gap: .75rem; }
+.backup-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; padding: .85rem; border-radius: .85rem; background: #f5f6f8; }
+.inline-link { color: var(--orange); font-weight: 720; text-decoration: underline; text-underline-offset: .15em; }

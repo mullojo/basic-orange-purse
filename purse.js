@@ -5,6 +5,7 @@ import {
 } from '@lucide/vue';
 import QRCode from 'qrcode';
 import { render } from 'purse-template';
+import { backupStatus, checkCoverage } from './backup-status.js';
 import {
   PROFILE, MAX_ADDRESSES, MAX_SATS, buildTransaction, bytes, decryptWallet, encryptWallet,
   entriesFor, entryFor, newWallet, open, outpoint, passkeyKey, planPayment, random,
@@ -19,7 +20,7 @@ const sats = n => fmt(n) + ' sats';
 const ui = reactive({
   ready: false, hasWallet: false, open: false, recovered: false, busy: false,
   setup: 'create', screen: 'home', sendMode: 'single', message: '', error: false,
-  address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null
+  address: '', qr: false, total: null, concealed: null, exposed: null, history: [], review: null, backupStatus: 'new', checkedAt: null, exportedAt: null
 });
 const reviewEl = ref(null);
 const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }, { id: 'sweep', label: 'Sweep' }];
@@ -42,8 +43,10 @@ function clearAddress() {
 async function navigate(screen) {
   if (ui.busy || !ui.open || (screen === 'receive' && ui.recovered)) return;
   clearPlan();
+  if (ui.screen === 'backup' && screen !== 'backup') $('check-backup').reset();
   ui.screen = screen;
   await nextTick();
+  if (screen === 'backup' && ui.backupStatus === 'exported') $('check-backup-panel').open = true;
   const title = $(screen === 'home' ? 'balance-title' : screen + '-title');
   title?.setAttribute('tabindex', '-1');
   title?.focus();
@@ -61,8 +64,30 @@ createApp({
   components: { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Copy,
     Download, ExternalLink, Info, KeyRound, LockKeyhole, Plus, RefreshCw, ShieldAlert,
     ShieldCheck, Upload, Wallet },
-  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl })
+  setup: () => ({ ui, fmt, sats, navigate, changeMode, modes, reviewEl, dateLabel })
 }).mount('#app');
+
+function updateBackupStatus() {
+  const progress = record?.backupProgress ?? {};
+  ui.backupStatus = backupStatus(progress, record?.backupRevision ?? 0);
+  ui.checkedAt = progress.checked?.at ?? null;
+  ui.exportedAt = progress.exported?.at ?? null;
+}
+const dateLabel = timestamp => new Date(timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+async function rememberBackup(kind) {
+  const saved = { at: Date.now(), revision: record.backupRevision ?? 0 };
+  const updated = { ...record, backupProgress: { ...record.backupProgress, [kind]: saved } };
+  await access('readwrite', updated);
+  record = updated;
+  updateBackupStatus();
+}
+
+async function readBackup(file) {
+  if (!file?.size || file.size > 200000) throw new Error('Choose a Phase 1 backup file under 200 KB.');
+  try { return JSON.parse(await file.text()); }
+  catch { throw new Error('This file is not a readable purse backup.'); }
+}
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -82,10 +107,13 @@ function access(mode, value) {
   });
 }
 async function saveWallet(wallet, key = session.key) {
-  const updated = { ...record, vault: encryptWallet(key, wallet) };
+  const updated = {
+    ...record, vault: encryptWallet(key, wallet), backupRevision: (record.backupRevision ?? 0) + 1
+  };
   await access('readwrite', updated);
   record = updated;
   session.wallet = wallet;
+  updateBackupStatus();
 }
 function show() {
   ui.ready = true;
@@ -94,6 +122,7 @@ function show() {
   ui.recovered = Boolean(session?.wallet.recovered);
   ui.screen = 'home';
   ui.sendMode = ui.recovered ? 'sweep' : 'single';
+  updateBackupStatus();
 }
 function lock() {
   session?.key.fill(0);
@@ -103,6 +132,8 @@ function lock() {
   clearAddress();
   draw([]);
   $('send').reset();
+  $('check-backup').reset();
+  $('check-backup-panel').open = false;
   clearPlan();
   show();
   status('Purse locked.');
@@ -164,9 +195,9 @@ async function passkeyUnlock() {
   try { return open(wrappingKey, envelope.box); }
   finally { wrappingKey.fill(0); }
 }
-async function initializeWallet(wallet, key, recovery) {
+async function initializeWallet(wallet, key, recovery, existing = undefined) {
   const passkey = await enroll(key);
-  const updated = { profile: PROFILE, vault: encryptWallet(key, wallet), recovery, passkey };
+  const updated = { ...existing, profile: PROFILE, vault: encryptWallet(key, wallet), recovery, passkey };
   await access('readwrite', updated);
   record = updated;
   session = { wallet, key };
@@ -280,9 +311,8 @@ $('create').addEventListener('submit', run(async (event, data) => {
 $('restore').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget;
   const file = data.get('file');
-  if (!file.size || file.size > 200000) throw new Error('Invalid backup file size.');
   form.reset();
-  const backup = JSON.parse(await file.text());
+  const backup = await readBackup(file);
   status('Authenticating the backup and scanning Testnet4…');
   const { key, wallet } = await restoreBackup(backup, data.get('passphrase'));
   try {
@@ -294,7 +324,7 @@ $('recover-access').addEventListener('submit', run(async (event, data) => {
   const form = event.currentTarget, passphrase = data.get('passphrase');
   form.reset();
   const { key, wallet } = await restoreBackup(record, passphrase);
-  try { await initializeWallet(wallet, key, record.recovery); }
+  try { await initializeWallet(wallet, key, record.recovery, record); }
   finally { if (!session) key.fill(0); }
 }));
 $('unlock').addEventListener('click', run(async () => {
@@ -331,7 +361,7 @@ $('refresh').addEventListener('click', run(async () => { clearPlan(); await refr
 $('lock').addEventListener('click', run(lock));
 $('cancel').addEventListener('click', run(clearPlan));
 $('send').addEventListener('input', clearPlan);
-$('backup').addEventListener('click', run(() => {
+$('backup').addEventListener('click', run(async () => {
   const { profile, vault, recovery } = record;
   const url = URL.createObjectURL(new Blob([JSON.stringify({ profile, vault, recovery }, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
@@ -339,7 +369,28 @@ $('backup').addEventListener('click', run(() => {
   link.download = `orange-${Date.now()}.phase1-purse.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  status('Encrypted backup exported. Keep the recovery passphrase separately.');
+  try { await rememberBackup('exported'); }
+  catch { return status('Download requested. This browser could not save the export date.', true); }
+  status('Download requested. Save the file somewhere you can reach from another device.');
+}));
+$('check-backup').addEventListener('submit', run(async (event, data) => {
+  event.currentTarget.reset();
+  status('Checking the file on this device…');
+  const backup = await readBackup(data.get('file'));
+  let verified;
+  try { verified = await restoreBackup(backup, data.get('passphrase')); }
+  catch { throw new Error('Could not open this backup. Check the file and recovery passphrase.'); }
+  try {
+    const result = checkCoverage(verified.wallet, session.wallet);
+    if (result === 'different') throw new Error('This backup belongs to a different purse.');
+    if (result === 'older') {
+      status('This backup opens, but newer address or retirement records are missing. Export and check a fresh copy.');
+      return;
+    }
+    await rememberBackup('checked');
+    $('check-backup-panel').open = false;
+    status('Backup checked. This file opens with your passphrase and covers the current purse records.');
+  } finally { verified.key.fill(0); }
 }));
 $('send').addEventListener('submit', run(async (_, data) => {
   clearPlan();

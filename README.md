@@ -89,12 +89,14 @@ Keep recovery files outside the served directory.
    SegWit destination on Testnet4, at least 546 sats per recipient, and a
    fee rate from 1 to 100 sat/vB. Review the recipient, fee, inputs, and
    change before approving with your passkey.
-4. **Back up and recover.** Export after reserving addresses and after
-   spending. If the local vault still exists, **Replace local passkey**
-   uses the recovery passphrase to enroll a new one. To restore a file,
-   open the app in a browser profile with an empty purse. A restored
-   wallet uses **Sweep** with one fresh address from a separate purse
-   and leaves no change output. [Recovery limits](docs/security-model.md#recovery-and-discovery)
+4. **Back up and recover.** The home screen shows your next backup step.
+   Save the encrypted file somewhere private you can reach from another
+   device and keep the recovery passphrase separately in a password manager.
+   Use **Check a saved backup** to verify the file and passphrase locally
+   and check coverage of your latest wallet records. For a full restore, use
+   an empty browser profile, enroll a passkey, and confirm your funds.
+   A restored wallet uses **Sweep** to send to a fresh address from a
+   separate purse. [Recovery limits](docs/security-model.md#recovery-and-discovery)
 
 ## Testnet4 progress
 

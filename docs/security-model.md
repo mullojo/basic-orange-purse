@@ -36,6 +36,19 @@ fresh purse.
 
 ## Recovery and discovery
 
+The recovery card records when the browser requested a download and when
+a selected file last passed a local check. The check verifies the passphrase,
+purse identity, reserved address counts, and retirement records. It stores
+only the progress dates and revision locally. A new reservation or retirement
+prompts the user to update the copy. Checking a file does not verify cloud
+sync, run chain discovery, or rehearse passkey setup on another device.
+
+Save the app-encrypted file in a private iCloud Drive or Dropbox folder,
+or on an encrypted backup drive. Keep the unique recovery passphrase in
+a separate protected place, such as Apple Passwords, Proton Pass, or
+1Password. Choose storage you can access after losing the device, and
+avoid keeping both recovery items in the same account where practical.
+
 A file restore needs an empty local vault, the recovery passphrase, a
 reachable Testnet4 API, and a PRF-capable passkey for enrollment. Restore
 authenticates and validates the wallet state before saving it. The scanner
