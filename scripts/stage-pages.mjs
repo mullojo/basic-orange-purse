@@ -1,8 +1,17 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { buildRevision, buildVersion } from './build-version.mjs';
 
 const root = new URL('../', import.meta.url);
 const site = new URL('_site/', root);
+const manifest = await readFile(new URL('dist/purse-build.json', root), 'utf8').catch(error => {
+  if (error.code === 'ENOENT') throw new Error('Build the wallet before staging Pages. Run pnpm run build.');
+  throw error;
+});
+const walletBuild = JSON.parse(manifest);
+if (walletBuild.version !== buildVersion || walletBuild.revision !== buildRevision) {
+  throw new Error('The wallet build metadata does not match this Pages build. Rebuild the wallet before staging.');
+}
 await Promise.all(['dist/', 'assets/'].map(path => mkdir(new URL(path, site), { recursive: true })));
 
 let html = await readFile(new URL('index.html', root), 'utf8');

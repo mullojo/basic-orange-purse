@@ -5,7 +5,7 @@ import { compile } from 'tailwindcss';
 import highlight from 'highlight.js/lib/core';
 import javascript from 'highlight.js/lib/languages/javascript';
 import bash from 'highlight.js/lib/languages/bash';
-import { buildVersion } from './build-version.mjs';
+import { buildRevision, buildVersion } from './build-version.mjs';
 
 highlight.registerLanguage('javascript', javascript);
 highlight.registerLanguage('bash', bash);
@@ -14,7 +14,7 @@ const root = new URL('../', import.meta.url);
 const docs = new URL('docs/site/', root);
 const out = new URL('_site/docs/', root);
 const repo = 'https://github.com/mullojo/basic-orange-purse';
-const revision = process.env.GITHUB_SHA ?? 'main';
+const revision = buildRevision ?? 'main';
 const pages = [
   ['','Overview','How the purse works','Follow a Testnet4 transaction from a fresh address to its spending witness. Then explore the code behind each step.'],
   ['design','Design for people','Design for people','An approachable purse for women, families, and people across ages and levels of technical experience.'],
@@ -120,7 +120,7 @@ for (const [index, [slug, , title, description]] of pages.entries()) {
 <a class="skip" href="#main">Skip to content</a>
 <header class="docs-header"><div class="header-inner flex flex-wrap items-center justify-between">
 <a class="brand" href="${base}"><img src="${wallet}assets/purse-192.png" alt="" width="34" height="34"><span>Basic Orange Purse Docs<small>${escape(buildVersion)}</small></span></a>
-<nav class="header-links" aria-label="Project"><a href="${wallet}">Open Testnet4 purse ↗</a><a href="${repo}/tree/${escape(revision)}">Source${process.env.GITHUB_SHA ? " · " + escape(revision.slice(0, 7)) : ""} ↗</a></nav>
+<nav class="header-links" aria-label="Project"><a href="${wallet}">Open Testnet4 purse ↗</a><a href="${repo}/tree/${escape(revision)}">Source${buildRevision ? " · " + escape(revision.slice(0, 7)) : ""} ↗</a></nav>
 </div></header>
 <div class="layout">
 <aside class="sidebar"><div id="docs-search" data-index="${escape(JSON.stringify(searchEntries))}"></div><details class="guide-menu" open><summary>Browse documentation</summary><nav aria-label="Guides">${guideGroups}</nav></details></aside>

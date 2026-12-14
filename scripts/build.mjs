@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { compile } from '@vue/compiler-dom';
 import { compile as compileCss } from 'tailwindcss';
 
-import { buildVersion } from './build-version.mjs';
+import { buildRevision, buildVersion } from './build-version.mjs';
 
 const template = await readFile(new URL('../purse-view.html', import.meta.url), 'utf8');
 const tailwind = await compileCss(await readFile(new URL('../purse.css', import.meta.url), 'utf8'), {
@@ -40,3 +40,5 @@ await build({
 });
 
 await writeFile(new URL('../dist/purse.css', import.meta.url), tailwind.build(classes));
+await writeFile(new URL('../dist/purse-build.json', import.meta.url),
+  JSON.stringify({ version: buildVersion, revision: buildRevision }));
