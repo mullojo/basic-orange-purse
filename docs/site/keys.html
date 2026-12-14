@@ -23,3 +23,12 @@
 <p><code>start()</code> checks for a secure context, WebAuthn and Web Locks. It acquires the profile's lock and opens IndexedDB, which holds one purse per profile and origin. <code>access()</code> resolves on transaction completion. <code>saveWallet()</code> updates the in-memory record after the encrypted write succeeds, before showing a newly reserved address.</p>
 <p><code>run()</code> protects actions with a busy flag and catches failures for the interface. After five minutes of inactivity, <code>lock()</code> wipes the session's key buffer, stops the receive watcher and clears the balance, address, activity and review. JavaScript memory cleanup is best effort. Browser compromise can expose an unlocked wallet.</p>
 <snippet file="purse.js" symbol="saveWallet" />
+<h2 id="trust-boundaries">What each boundary protects</h2>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Wallet trust boundaries"><table>
+<thead><tr><th scope="col">Boundary</th><th scope="col">Protection</th><th scope="col">What the purse relies on</th></tr></thead>
+<tbody>
+<tr><td>Device and page</td><td>Local key derivation and signing, authenticated encryption at rest, and passkey approval before signing.</td><td>A trusted browser, authenticator, and served build. An unlocked purse holds sensitive data in memory.</td></tr>
+<tr><td>Backup file</td><td>An encrypted vault and an independently wrapped vault key.</td><td>A strong recovery passphrase kept separately. A local check shows the copy opened and matched the purse.</td></tr>
+<tr><td>Testnet4 service</td><td>The app verifies referenced transaction bytes, amounts, and scripts before signing.</td><td>mempool.space supplies the chain view and sees the requested addresses. Consistent data can still omit activity.</td></tr>
+<tr><td>Multiple devices</td><td>A Web Lock coordinates tabs sharing the same browser storage.</td><td>One active copy of the purse. Two devices using one seed can independently reserve the same address or spend the same coins.</td></tr>
+</tbody></table></div>
