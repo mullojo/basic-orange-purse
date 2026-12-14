@@ -11,8 +11,8 @@ exposure while keeping the spending-time risk of classical signatures.
 | Milestone | Observable target | Evidence |
 | --- | --- | --- |
 | Fresh receive and change | Each request reserves a new address. Change derives on branch 1. Durable state survives reload. | Derivation and vault checks. Live demonstration below. |
-| Whole-key spending | A payment drains every currently observed coin under each selected key. Groups containing pending coins are skipped. | Signed two-input fixture and sibling rejection test. |
-| Retirement and late payments | Persist retirement before broadcast. Amounts sent back to retired keys appear in the exposed balance after refresh. | Live demonstration below. |
+| Whole-key spending | A send drains every currently observed coin under each selected key. Groups containing pending coins are skipped. | Signed two-input fixture and sibling rejection test. |
+| Retirement and late deposits | Persist retirement before broadcast. Amounts sent back to retired keys appear in the exposed balance after refresh. | Live demonstration below. |
 | Safe access and recovery | Authenticate before writing local state. Check both branches. Review the restored purse before resuming use or moving funds to new keys. | Recovery and sweep tests. Live passkey and discovery demonstration below. |
 | Transaction and dependency integrity | Verify previous transaction IDs, output amounts and scripts. Check the signed fee. Load a local bundle. | Synthetic signing tests and local build. |
 
@@ -29,10 +29,10 @@ detect off-chain public-key disclosure.
    and export an encrypted backup. Fund the address twice with test sats
    and wait for both deposits to confirm. This is intentional reuse for
    the demonstration. Refresh and record the no-known-exposure balance.
-2. Review a payment that one deposit could cover, leaving enough for
+2. Review a send that one deposit could cover, leaving enough for
    change. For example, confirm two 10,000-sat deposits, then review a
-   5,000-sat payment at 2 sat/vB. Use a destination controlled by a
-   separate Testnet4 purse. Choose **Review payment**.
+   5,000-sat send at 2 sat/vB. Use a destination controlled by a
+   separate Testnet4 purse. Choose **Review send**.
    Confirm the review selects two inputs and reveals one key. Check the
    fresh change address and fee before approving with the passkey.
 3. Open the accepted transaction by its ID in the Testnet4 explorer.

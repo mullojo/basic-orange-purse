@@ -1,0 +1,23 @@
+<h2 id="inventory">Current feature inventory</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Current purse features"><table>
+<thead><tr><th scope="col">Area</th><th scope="col">Implemented in Phase 1</th></tr></thead>
+<tbody>
+<tr><td>Access and ownership</td><td>Create locally, unlock with a compatible passkey, and use the purse without a mandatory account. The browser holds the encrypted vault.</td></tr>
+<tr><td>Receive and activity</td><td>Reserve fresh addresses, display and copy QR destinations, watch for deposits, see pending and confirmed activity and observed balances in sats, and open explorer links.</td></tr>
+<tr><td>Send</td><td>Send to one or up to 20 recipients, choose a fee rate, review the transaction, and approve with a passkey. Security offers Move all funds to a fresh purse.</td></tr>
+<tr><td>Exposure-aware spending</td><td>Conceal fresh public keys, group sibling coins, use a separate change branch, retire keys durably, and show late deposits and exposure status. Previous outputs and signed fees are checked locally.</td></tr>
+<tr><td>Session and hosting</td><td>Five-minute inactivity lock, one-tab coordination per origin, bundled dependencies, restrictive content security policy, and an installable PWA with an offline notice.</td></tr>
+<tr><td>Recovery</td><td>Export and check an encrypted file, replace a local passkey, track backup address records, run quick or full discovery, and confirm a restored purse before returning to normal use.</td></tr>
+</tbody></table></div>
+<p>Implementation status reflects the source. The <a href="@docs/deployment/#verification">verification guide</a> lists what the automated tests cover and what to check in a browser.</p>
+<h2 id="practice">Things to try with test sats</h2>
+<ul>
+<li><strong>First purse.</strong> Create and install the PWA, reserve an address, and compare Pending and Confirmed in Activity.</li>
+<li><strong>Send to three people.</strong> Prepare three independently controlled Testnet4 destinations and review recipients, fees and change before signing.</li>
+<li><strong>Old address.</strong> Follow the two-deposit demo and inspect what a spending witness reveals. A later deposit to that retired address should appear under the exposed or retired balance.</li>
+<li><strong>Device loss rehearsal.</strong> Check your recovery file, then restore it with the passphrase in an empty browser profile. Compare recorded addresses and balance before confirming.</li>
+<li><strong>Wallet development.</strong> Inspect code, reproducible test fixtures, and PWA behavior with a small disposable purse.</li>
+</ul>
+<p><a href="@repo/docs/phase-1.md#live-testnet4-demonstration">Follow the Testnet4 demonstration</a></p>
+<h2 id="future">Future use cases</h2>
+<p>Family saving and giving, group and business disbursements, humanitarian support, project funding and Human Value Blocks are use cases to explore. Mainnet use, automated encrypted personal backups, independent signing and post-quantum authorization have separate design and validation milestones.</p>

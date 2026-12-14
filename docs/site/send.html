@@ -1,8 +1,8 @@
 <h2 id="public-keys">What a spend reveals</h2>
 <p>Native SegWit P2WPKH outputs contain a public-key hash. Spending publishes a signature and the compressed public key in the input witness. If two coins share one address, spending either reveals the key for both. The purse groups coins by address and tries to spend the complete group, then sends any usable leftover value to a fresh change key. <a href="https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki">BIP 141</a></p>
 <p>In mempool.space, expand the spending input and find the second item under Witness. Its HASH160 matches the 20-byte program in the previous output. An unused or receive-only address has no observed spend revealing its key in this chain view. A key may also have been disclosed elsewhere.</p>
-<h2 id="selection">Plan a payment</h2>
-<p><code>recipientFor()</code> accepts Testnet-format native SegWit addresses for P2WPKH, P2WSH and Taproot and requires whole amounts of at least 546 sats. The app uses the Testnet4 service to select the network. Single sends use one recipient and batches support up to 20. The controller rejects duplicate recipients and destinations among the purse's observed addresses.</p>
+<h2 id="selection">Plan a send</h2>
+<p><code>recipientFor()</code> accepts Testnet-format native SegWit addresses for P2WPKH, P2WSH and Taproot and requires whole amounts of at least 546 sats. The app uses the Testnet4 service to select the network. One recipient sends to one destination. Multiple recipients supports up to 20. The controller rejects duplicate recipients and destinations among the purse's observed addresses.</p>
 <p><code>planPayment()</code> uses fee rates from 1–100 sat/vB, prefers eligible exposed groups and then larger groups, and skips groups with pending coins. Plans use no more than 100 inputs. The planner adds fresh change if it can meet the change minimum, or absorbs the small remainder in the fee when it meets the no-change bounds.</p>
 <snippet file="wallet.js" symbol="planPayment" />
 <h2 id="approval">Approve and broadcast</h2>

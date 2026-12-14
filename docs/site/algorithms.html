@@ -1,0 +1,32 @@
+<h2 id="assessment">How to read the ratings</h2>
+<p>Q0 marks a classical public-key dependency. Q1 marks a policy or construction that helps manage exposure under existing consensus. “Scoped symmetric” records protection that could support later phases within its own threat model. Conditional ratings depend on entropy or infrastructure. N/A means an encoding or interface algorithm has no Q rating. The overall purse is a Q1 design. It takes an end-to-end authorization and recovery review to change that assessment.</p>
+<h2 id="cryptography">Cryptographic algorithms</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Cryptographic algorithm inventory"><table>
+<thead><tr><th scope="col">Primitive</th><th scope="col">Use and parameters</th><th scope="col">Scoped assessment</th></tr></thead>
+<tbody>
+<tr><td>Browser CSPRNG</td><td>32-byte seed and vault key, plus salts, challenges, and nonces via crypto.getRandomValues.</td><td>Conditional on browser and OS randomness.</td></tr>
+<tr><td>XChaCha20-Poly1305</td><td>Vault and key envelopes. 256-bit key, 192-bit nonce, 128-bit authentication tag. Includes ChaCha20, HChaCha20, and Poly1305.</td><td>Scoped symmetric. Nonce handling, secret quality, and endpoint security matter.</td></tr>
+<tr><td>HKDF-SHA512</td><td>Derive a 32-byte passkey wrap key from PRF output, salt, and profile-specific context. Uses HMAC-SHA512.</td><td>Scoped symmetric and conditional on PRF secrecy.</td></tr>
+<tr><td>HMAC-SHA512</td><td>BIP32 child derivation and HKDF. SHA-512 provides a 512-bit digest.</td><td>Scoped symmetric component. BIP32 still uses classical elliptic-curve keys.</td></tr>
+<tr><td>Argon2id</td><td>Recovery passphrase KDF. 64 MiB, three passes, one lane, 32-byte output. BLAKE2b is an internal component.</td><td>Conditional on passphrase entropy. The output length cannot add entropy to a weak passphrase.</td></tr>
+<tr><td>SHA-256 and SHA256d</td><td>Bitcoin hash components, signature digest and transaction-ID verification.</td><td>Scoped hash properties. A hash inside a signature scheme does not change the scheme’s Q0 authorization.</td></tr>
+<tr><td>RIPEMD-160 and HASH160</td><td>SHA-256 followed by RIPEMD-160 yields the 20-byte public-key hash used by P2WPKH.</td><td>Q1 as an exposure boundary. Security depends on the hash property and whether the key has been revealed.</td></tr>
+<tr><td>secp256k1 and ECDSA</td><td>Bitcoin key derivation and transaction signatures.</td><td>Q0. Classical elliptic-curve authorization.</td></tr>
+<tr><td>WebAuthn PRF, ES256 and RS256</td><td>Credential-bound PRF for a local wrap secret. Enrollment offers P-256 ECDSA and RSA with SHA-256.</td><td>Conditional PRF protection. Q0 for the classical credential algorithms.</td></tr>
+</tbody></table></div>
+<p><a href="@repo/wallet.js">Wallet implementation</a> · <a href="@repo/purse.js">Passkey implementation</a> · <a href="https://www.rfc-editor.org/rfc/rfc9958.html">Quantum attack models</a></p>
+<h2 id="protocols">Protocols and encodings</h2>
+<dl>
+<dt>BIP32, BIP84 and SegWit v0</dt><dd>BIP32 derives keys with a classical curve (Q0). BIP84 and BIP141 define the address path and witness arrangement used for concealment (Q1 as deployed). BIP143 defines the signing digest for the classical SegWit v0 path.</dd>
+<dt>Bech32, Bech32m, hexadecimal and JSON</dt><dd>Address validation and portable serialization. N/A. The purse derives SegWit v0 addresses and can validate compatible newer destination types.</dd>
+<dt>Bitcoin URI and QR encoding</dt><dd>Share a destination locally. N/A.</dd>
+<dt>HTTPS, Web Locks and IndexedDB</dt><dd>Transport, browser coordination and storage. Transport assurance is provider-dependent. Local coordination and storage APIs have no primitive Q rating.</dd>
+</dl>
+<h2 id="policies">Wallet algorithms and their failure boundaries</h2>
+<ul>
+<li><strong>Derivation and reservation · Q1 supporting.</strong> Advance separate receive/change counters and commit before displaying or signing. Copies using the same seed can conflict.</li>
+<li><strong>Coin selection, fees and retirement · Q1 supporting.</strong> Prefer complete exposed groups, skip pending coins, verify selected inputs, reserve fresh change, and persist retirement. External state can change before broadcast.</li>
+<li><strong>Address discovery and migration · Q1 supporting.</strong> Bound discovery by the saved range plus a lookahead or scan both full ranges. Preserve local records that chain history cannot reconstruct.</li>
+<li><strong>Activity aggregation and retry scheduling · N/A.</strong> Deduplicate transactions and compute net sats. Restore uses paced calls and bounded cooldowns. The remote service limits availability.</li>
+</ul>
+<snippet file="purse.js" symbol="scanForRestore" />

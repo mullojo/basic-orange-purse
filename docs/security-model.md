@@ -67,7 +67,7 @@ saving the purse.
 
 New exports are optional for preserving local records the chain cannot
 reconstruct, such as unpaid addresses shared after the last export or keys
-retired locally after an unsuccessful broadcast. If a payment arrives after
+retired locally after an unsuccessful broadcast. If funds arrive after
 restore at an address absent from the saved records and the initial scan,
 another full restore can discover it. A Quick restore can miss funds beyond
 its selected range. Check your expected balance and use Full scan if needed

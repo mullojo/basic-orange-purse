@@ -1,7 +1,7 @@
-<h2 id="start">Start with a payment</h2>
+<h2 id="start">Try sending and receiving</h2>
 <ol>
 <li>Open the purse in a browser with WebAuthn PRF support. Create a purse, choose a recovery passphrase and enroll a passkey.</li>
-<li>Choose <strong>Receive</strong>, reserve an address and fund it with Testnet4 sats. The purse shows a QR code and watches for a deposit for two minutes.</li>
+<li>Choose <strong>Receive</strong>, reserve an address and fund it with Testnet4 sats. The purse shows a QR code and watches for funds for two minutes.</li>
 <li>Choose <strong>Send</strong> and review the destination, fee and keys involved. Approve with your passkey. Open the transaction on mempool.space to see which input exposed a public key.</li>
 <li>Export an encrypted backup and check it with your recovery passphrase. To test restore, start with an empty browser profile, restore the file and compare the balance and address list.</li>
 </ol>
@@ -13,11 +13,10 @@
 <li><strong>Testnet4 service.</strong> mempool.space receives addresses and transaction requests. It supplies the observed chain view. Key derivation, passphrase handling and signing happen in the browser.</li>
 <li><strong>Static hosting.</strong> GitHub Pages serves the wallet and these guides. The installed app caches an offline message and fetches the wallet page online.</li>
 </ul>
-<h2 id="choose">Explore the implementation</h2>
-<ul>
-<li><a href="@docs/keys/">Keys &amp; vault</a> covers seed derivation, recovery encryption, and session handling.</li>
-<li><a href="@docs/receive/">Receive &amp; activity</a> explains QR codes, deposit polling, balances, and transaction history.</li>
-<li><a href="@docs/send/">Send &amp; exposure</a> explains coin selection, input validation, and public key visibility.</li>
-<li><a href="@docs/recovery/">Backup &amp; recovery</a> compares quick restore and full discovery and explains the optional transfer to a fresh purse.</li>
-<li><a href="@docs/deployment/">Build &amp; deployment</a> covers local testing, release identification, and the PWA lifecycle.</li>
-</ul>
+<h2 id="choose">Find your starting point</h2>
+<div class="guide-cards">
+<a href="@docs/features/"><strong>Use the purse</strong><span>Find a Testnet4 exercise or browse the feature inventory.</span></a>
+<a href="@docs/design/"><strong>Understand the design</strong><span>See who we design for and which details the interface reveals as needed.</span></a>
+<a href="@docs/recovery/"><strong>Practice recovery</strong><span>Check a file, choose a scan, and confirm your restored purse.</span></a>
+<a href="@docs/algorithms/"><strong>Inspect the algorithms</strong><span>Review cryptography and policies with scoped Q assessments.</span></a>
+</div>

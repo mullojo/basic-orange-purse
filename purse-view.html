@@ -116,7 +116,7 @@
             <button id="refresh" class="button text-button" :disabled="ui.busy"><RefreshCw :size="16" aria-hidden="true" /> Refresh</button>
           </div>
           <p v-if="ui.activityError" class="help mb-3">Some activity couldn’t be loaded. Refresh to try again.</p>
-          <p v-else-if="!ui.activity.length" class="help">No payments found yet.</p>
+          <p v-else-if="!ui.activity.length" class="help">No activity yet.</p>
           <ul class="activity">
             <li v-for="item in ui.activity.slice(0, ui.activityLimit)" :key="item.id">
               <a class="payment-row" :href="txUrl(item.id)" target="_blank" rel="noopener noreferrer">
@@ -162,7 +162,7 @@
           </details>
           <details class="disclosure mt-3">
             <summary>Find missing funds</summary>
-            <p class="help mt-2">A full scan checks all 500 addresses for payments, including addresses created after your backup. It takes at least 12 minutes. The chain has no record of an address you shared that hasn’t received a payment.</p>
+            <p class="help mt-2">A full scan checks all 500 addresses for transactions, including addresses created after your backup. It takes at least 12 minutes. The chain has no record of an address you shared that hasn’t received funds.</p>
             <button id="scan-restored" class="button secondary mt-3" type="button" :disabled="ui.busy">Run full scan</button>
           </details>
           <details class="disclosure mt-3">
@@ -177,7 +177,7 @@
         <div class="intro">
           <span class="feature-icon"><ArrowDownLeft :size="28" aria-hidden="true" /></span>
           <h1 id="receive-title">Receive bitcoin</h1>
-          <p>Use a fresh address for each Testnet4 payment request.</p>
+          <p>Use a fresh address for each Testnet4 receive request.</p>
         </div>
         <p v-if="ui.backupStatus === 'new' && !ui.address" class="help text-center mb-4">
           Before funding this purse, consider <button type="button" class="inline-link" :disabled="ui.busy" @click="navigate('backup')">making a backup</button>.
@@ -190,7 +190,7 @@
             <strong>{{ sats(ui.paymentDetected.change) }} received · {{ ui.paymentDetected.confirmed ? 'Confirmed' : 'Pending' }}</strong>
             <a :href="txUrl(ui.paymentDetected.id)" target="_blank" rel="noopener noreferrer">View transaction ↗</a>
           </template>
-          <p v-else-if="ui.watchError">Couldn’t check for a payment. {{ ui.watching ? 'Retrying…' : 'Refresh from the purse home.' }}</p>
+          <p v-else-if="ui.watchError">Couldn’t check for incoming funds. {{ ui.watching ? 'Retrying…' : 'Refresh from the purse home.' }}</p>
           <p v-else>Watching for a deposit for up to two minutes.</p>
         </div>
         <div v-show="ui.address" class="receive-result">
@@ -229,14 +229,14 @@
             <p v-else class="help">Send all observed confirmed funds, minus the fee, to one fresh address from another purse.</p>
           </template>
           <label>Fee rate <span class="input-suffix"><input name="rate" type="number" value="2" min="1" max="100" inputmode="numeric" required :disabled="ui.busy"><span>sat/vB</span></span></label>
-          <button class="button primary w-full" :disabled="ui.busy">Review {{ ui.sendMode === 'sweep' ? 'transfer' : 'payment' }} <ArrowRight :size="18" aria-hidden="true" /></button>
+          <button class="button primary w-full" :disabled="ui.busy">Review {{ ui.sendMode === 'sweep' ? 'transfer' : 'send' }} <ArrowRight :size="18" aria-hidden="true" /></button>
         </form>
         <p v-if="ui.lastBroadcast" class="help mt-4"><a :href="txUrl(ui.lastBroadcast)" target="_blank" rel="noopener noreferrer">View last broadcast on mempool.space ↗</a></p>
         <div v-show="ui.review" class="review" ref="reviewEl" tabindex="-1">
-          <h2 class="section-title mb-3">Review Testnet4 payment</h2>
+          <h2 class="section-title mb-3">Review Testnet4 transaction</h2>
           <p v-for="line in ui.review || []" :key="line">{{ line }}</p>
           <div class="flex flex-wrap gap-2 mt-4">
-            <button id="broadcast" class="button primary" :disabled="ui.busy"><KeyRound :size="17" aria-hidden="true" /> Approve and broadcast</button>
+            <button id="broadcast" class="button primary" :disabled="ui.busy"><KeyRound :size="17" aria-hidden="true" /> Approve &amp; send</button>
             <button id="cancel" class="button secondary" :disabled="ui.busy">Cancel</button>
           </div>
         </div>
@@ -264,7 +264,7 @@
             <p v-if="ui.backupRecords.added" class="help">{{ ui.backupRecords.added }} {{ ui.backupRecords.added === 1 ? 'address is' : 'addresses are' }} newer than that copy.</p>
           </template>
           <p v-else-if="ui.backupStatus !== 'new'" class="help">Check a saved backup to see how many address records it captures.</p>
-          <p class="help">A full scan can find payments to newer addresses using your existing backup. Export a newer copy to preserve local records such as unpaid addresses you’ve shared.</p>
+          <p class="help">A full scan can find funds sent to newer addresses using your existing backup. Export a newer copy to preserve local records such as unpaid addresses you’ve shared.</p>
           <p v-if="ui.backupBuffer !== null && ui.backupBuffer <= 0" class="help">Export a newer copy to extend Quick restore coverage.</p>
         </div>
         <p v-if="ui.message && ui.messageScreen === 'backup'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">

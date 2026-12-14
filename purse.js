@@ -31,7 +31,7 @@ const ui = reactive({
   watching: false, paymentDetected: null, watchError: false, lastBroadcast: null
 });
 const reviewEl = ref(null);
-const modes = [{ id: 'single', label: 'Single' }, { id: 'batch', label: 'Batch' }];
+const modes = [{ id: 'single', label: 'One recipient' }, { id: 'batch', label: 'Multiple recipients' }];
 function status(message, tone = 'info', screen = null) {
   ui.messageScreen = screen;
   ui.message = message;
@@ -607,7 +607,7 @@ $('send').addEventListener('submit', run(async (_, data) => {
   const change = payment.change ? entryFor(session.wallet.seed, 1, session.wallet.next[1]) : null;
   plan = { payment, change };
   drawReview(payment, groups, change);
-  status('Review the payment, fee and exposure before approving.');
+  status('Review the recipients, fee and public key exposure before approving.');
 }));
 $('broadcast').addEventListener('click', run(async () => {
   if (!plan) return;
@@ -619,7 +619,7 @@ $('broadcast').addEventListener('click', run(async () => {
     const selected = new Map(payment.inputs.map(i => [i.entry.address, i.entry]));
     const groups = await scan([...selected.values()], new Set(session.wallet.retired));
     const current = new Map(groups.flatMap(g => g.coins.map(c => [outpoint(c), c])));
-    if (current.size !== payment.inputs.length || payment.inputs.some(i => !current.get(outpoint(i))?.confirmed || current.get(outpoint(i)).sats !== i.sats || !groups.find(g => g.entry.address === i.entry.address)?.coins.some(c => outpoint(c) === outpoint(i)))) throw new Error('A selected key’s coin group changed. Review the payment again.');
+    if (current.size !== payment.inputs.length || payment.inputs.some(i => !current.get(outpoint(i))?.confirmed || current.get(outpoint(i)).sats !== i.sats || !groups.find(g => g.entry.address === i.entry.address)?.coins.some(c => outpoint(c) === outpoint(i)))) throw new Error('A selected key’s coin group changed. Review the transaction again.');
     const previous = new Map();
     let rawSize = 0;
     for (const txid of new Set(payment.inputs.map(input => input.txid))) {

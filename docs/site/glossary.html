@@ -1,0 +1,24 @@
+<h2 id="everyday">Using the purse</h2>
+<dl>
+<dt>Sats</dt><dd>The smallest Bitcoin unit. One bitcoin equals 100 million sats.</dd>
+<dt>Testnet4</dt><dd>The Bitcoin test network used by this purse. Test sats are for practice.</dd>
+<dt>Receiving address</dt><dd>A destination you share when someone wants to send money to your purse.</dd>
+<dt>Pending and confirmed</dt><dd>A pending transaction is visible to the service before block inclusion. A confirmed transaction appears in a block.</dd>
+<dt>Passkey and recovery file</dt><dd>A compatible passkey unlocks or approves on the device. The encrypted recovery file and its passphrase can restore access in a fresh browser profile.</dd>
+</dl>
+<h2 id="bitcoin">Reading the chain</h2>
+<dl>
+<dt>Coin or UTXO</dt><dd>An unspent transaction output. Several outputs can use the same address.</dd>
+<dt>Change</dt><dd>Money returned to a fresh address in your purse when selected coins exceed the amount and fee.</dd>
+<dt>Witness</dt><dd>Data that authorizes an input. For the purse’s P2WPKH addresses it includes a signature and a public key.</dd>
+<dt>Retired address</dt><dd>An address kept in the monitored list after local retirement or an observed spend. Late deposits can still arrive.</dd>
+<dt>Move all funds or sweep</dt><dd>Send the purse’s observed confirmed coins to one other address, minus the fee, with no change output.</dd>
+</dl>
+<h2 id="security">Security vocabulary</h2>
+<dl>
+<dt>Seed</dt><dd>The secret root from which the purse derives its Bitcoin keys.</dd>
+<dt>Public key exposure</dt><dd>Visibility of a public key such as in a spending witness. A public key and a private signing key are distinct.</dd>
+<dt>Vault</dt><dd>The encrypted local record of the seed and purse state.</dd>
+<dt>KDF</dt><dd>A key derivation function. The recovery KDF makes attempts to guess a passphrase more costly.</dd>
+<dt>Q1</dt><dd>The project’s architectural label for reducing exposure under current Bitcoin consensus. See the <a href="@docs/quantum/">quantum readiness guide</a>.</dd>
+</dl>

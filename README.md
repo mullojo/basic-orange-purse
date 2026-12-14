@@ -7,7 +7,7 @@ It keeps one signing root on your device and uses native SegWit to conceal
 fresh public keys while funds are held. When you spend, the purse shows which
 keys will become public and tries to move every coin they control together.
 
-**v0.2.1 · Phase 1 · Local 1-of-1 · Testnet4 only**
+**Phase 1 · Local 1-of-1 · Testnet4 only**
 
 ### [Try Basic Orange Purse in your browser ↗](https://mullojo.github.io/basic-orange-purse/)
 
@@ -17,7 +17,7 @@ available after the first GitHub Pages deployment.
 
 ### [Read the wallet documentation ↗](https://mullojo.github.io/basic-orange-purse/docs/)
 
-Explore how the purse derives keys, receives and sends payments, restores
+Explore how the purse derives keys, sends and receives test sats, restores
 backups, and updates as a PWA. Each guide links highlighted excerpts to the
 source, and the method reference maps the core code.
 
@@ -30,7 +30,7 @@ source, and the method reference maps the core code.
 
 ## The two-deposit test
 
-Suppose two payments arrive at the same address. Spending either one reveals
+Suppose two deposits arrive at the same address. Spending either one reveals
 the public key that controls both. If you spend only the first coin, the
 second stays behind under that now-public key.
 
@@ -44,7 +44,7 @@ and counts them under **Exposed or retired keys**.
 | Feature | What it does |
 | --- | --- |
 | **Public-key concealment at rest** | Fresh BIP84 native SegWit outputs publish a public-key hash. The full public key appears in the spending witness. |
-| **Fresh receive addresses** | Reserve each address durably before displaying it. Once the app sees activity on the displayed address, it stops offering it as the current payment request. |
+| **Fresh receive addresses** | Reserve each address durably before displaying it. Once the app sees activity on the displayed address, it stops offering it as the current receive request. |
 | **Fresh change on a separate branch** | Send leftover value to a new change key and save the reservation before signing. |
 | **Exposure-aware coin selection** | Prefer already-exposed eligible groups. Select all observed unspent outputs under each selected key, skip groups with pending coins, and recheck selected groups before signing. |
 | **Durable retirement** | Record retirement before signing and broadcasting, so a failed or uncertain broadcast does not reset the key's status. Keep watching retired addresses for late deposits. |
@@ -98,11 +98,11 @@ backup handy. Testnet4 balances, activity, and sending require a connection.
    characters and enroll a passkey. The passkey opens the local purse and
    approves signing. Keep the recovery passphrase separately.
 2. **Receive.** Open **Receive**, reserve a fresh address, then scan the QR
-   code or copy the address. Use Testnet4 sats and one address per payment
+   code or copy the address. Use Testnet4 sats and one address per receive
    request. The purse watches the new address for two minutes while the app
    is open. A detected deposit shows **Pending** or **Confirmed** and links
    to the Testnet4 explorer. After the watch ends, use **Refresh**.
-3. **Send.** Choose **Single** for one destination or **Batch** for up to
+3. **Send.** Choose **One recipient** for one destination or **Multiple recipients** for up to
    20 lines in `address, sats` format. Use a native
    SegWit destination on Testnet4, at least 546 sats per recipient, and a
    fee rate from 1 to 100 sat/vB. Review the recipient, fee, inputs, and
@@ -124,7 +124,7 @@ backup handy. Testnet4 balances, activity, and sending require a connection.
 including any network fee in the amount spent. Tap a row to open its
 Testnet4 explorer page. The list uses recent history from each known address
 and groups matching transactions into one row. Refresh to check for new
-confirmations or payments after the receive watcher stops.
+confirmations or deposits after the receive watcher stops.
 
 ## Testnet4 progress
 
@@ -146,7 +146,7 @@ describe security capabilities. The app's release version is tracked separately.
 
 | Stage | Direction | Progress |
 | --- | --- | --- |
-| **Q1 · Basic Orange Purse** | Reduce long-lived key exposure under existing Bitcoin rules. | **v0.2.1 Testnet4 prototype.** BIP84 fresh receive and change, exposure-aware sending, retirement tracking, and encrypted recovery are implemented. Complete the funded restore-and-spend demo and validate transactions and fees against Bitcoin Core. P2WSH, hardened key derivation, PSBT, and regtest/signet integration remain roadmap items. |
+| **Q1 · Basic Orange Purse** | Reduce long-lived key exposure under existing Bitcoin rules. | **Testnet4 prototype.** BIP84 fresh receive and change, exposure-aware sending, retirement tracking, and encrypted recovery are implemented. Complete the funded restore-and-spend demo and validate transactions and fees against Bitcoin Core. P2WSH, hardened key derivation, PSBT, and regtest/signet integration remain roadmap items. |
 | **Q2 · Orange Purse + Satellite** | Add an independent signer, recovery and monitoring, and post-quantum protection for browser-to-Satellite pairing and authorization. | **Planned.** Prove recovery and isolation between signers. Bitcoin spending still follows classical consensus rules. |
 | **Q3 · Orange Purse PQ3** | Demonstrate consensus-enforced post-quantum spending on an experimental Bitcoin network. | **Research.** Prove that upgraded nodes reject spends missing the required post-quantum authorization, including fallback paths. |
 | **Q4 · Orange Purse PQ4 + Orange Grid** | Extend post-quantum protections across spending, recovery, communication, and Grid settlement and exit. | **Long-term target.** Requires end-to-end validation and independent review. Bitcoin mainnet use depends on consensus support. |

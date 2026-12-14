@@ -3,11 +3,8 @@ import { build } from 'esbuild';
 import { compile } from '@vue/compiler-dom';
 import { compile as compileCss } from 'tailwindcss';
 
-const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-const { GITHUB_RUN_NUMBER, GITHUB_RUN_ATTEMPT } = process.env;
-const buildVersion = GITHUB_RUN_NUMBER
-  ? `v${version} · build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT ?? '1'}`
-  : `v${version} · local`;
+import { buildVersion } from './build-version.mjs';
+
 const template = await readFile(new URL('../purse-view.html', import.meta.url), 'utf8');
 const tailwind = await compileCss(await readFile(new URL('../purse.css', import.meta.url), 'utf8'), {
   async loadStylesheet(id) {

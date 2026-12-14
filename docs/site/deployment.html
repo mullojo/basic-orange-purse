@@ -10,7 +10,7 @@ python3 -m http.server 8080 --directory _site
 <p>Open <code>http://localhost:8080/</code> for the purse and <code>http://localhost:8080/docs/</code> for these guides. Wallet setup requires a browser and authenticator with WebAuthn PRF support. Test a funded recovery with a separate profile so the local vault is empty.</p>
 <h2 id="publication">Publish on GitHub Pages</h2>
 <p>The <a href="@repo/.github/workflows/check.yml">Check workflow</a> installs locked dependencies, runs tests, and builds the wallet. A successful main-branch build stages and deploys the same static artifact. <a href="@repo/scripts/stage-pages.mjs">stage-pages.mjs</a> rewrites asset URLs to content-hashed filenames and adds the documentation module to the artifact. Guides have their own HTML files and use relative links so direct navigation works below the repository prefix.</p>
-<p>The release version comes from <code>package.json</code>. GitHub Actions adds the run number and attempt to the wallet's small build label. Use that label when comparing Chrome and an installed PWA after a deployment.</p>
+<p>The wallet and docs use the same release version from <code>package.json</code> and the same GitHub Actions run number and attempt. The docs header also links to the source commit from that deployment. Use that label when comparing Chrome and an installed PWA after a deployment.</p>
 <h2 id="installed">Update the installed purse</h2>
 <p><a href="@repo/manifest.webmanifest">The web manifest</a> defines the install name, icons, stable app ID and start URL. <a href="@repo/sw.js">The service worker</a> tries the network on wallet navigation. Its only cached file is the static offline message. The staged build gives that cache a new identifier and activation removes obsolete purse caches for the same scope. An open page can finish its operation before reload.</p>
 <h2 id="docs-module">Maintain these guides</h2>
@@ -18,3 +18,14 @@ python3 -m http.server 8080 --directory _site
 <h2 id="verification">What the tests cover</h2>
 <p>The Node tests cover backup authentication, quick and full address discovery, buffer reminders, signed transaction fixtures, and activity summaries. They simulate chain data. A live demo exercises Testnet4, browser passkeys, the installed PWA and explorer links. Record the build label, browser and passkey provider when reporting a result.</p>
 <p><a href="@repo/docs/testing.md">Testing checklist</a> · <a href="@repo/docs/phase-1.md">Phase 1 demo</a> · <a href="@repo/docs/HUMAN_VALUE_BLOCKS.md">Human Value Blocks</a></p>
+<h2 id="technical-review">Review the important boundaries</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Technical review checklist"><table>
+<thead><tr><th scope="col">Boundary</th><th scope="col">What to verify</th></tr></thead>
+<tbody>
+<tr><td>Derivation and signing</td><td>Compare derivation and decoded transaction fixtures with independent Bitcoin tooling. Verify scripts, values, virtual size, and effective fee with Bitcoin Core.</td></tr>
+<tr><td>Recovery</td><td>Test incorrect credentials, corrupted vaults, a stale backup with a funded address beyond lookahead, and a file containing local-only retirement metadata.</td></tr>
+<tr><td>Chain service</td><td>Test duplicate or mismatched outputs, a partial history outage, rate limiting, and new sibling coins arriving between review and approval.</td></tr>
+<tr><td>Browser and deployment</td><td>Check passkey PRF support across providers, installation and reload, separate storage for new profiles, and matching wallet/docs versions after publishing.</td></tr>
+<tr><td>Usability</td><td>Test the first send, backup verification, and restore with keyboard and touch users, enlarged text, and assistive technology.</td></tr>
+</tbody></table></div>
+<p>Use the checklist with the current fixtures and live demo. Independent review and end-to-end results should be recorded separately from an implemented feature.</p>

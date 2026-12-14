@@ -1,0 +1,22 @@
+<h2 id="neutral-words">Neutral words for everyday actions</h2>
+<p>Money can move as a gift, a purchase, savings, shared expenses, support, or a transfer between your own purses. The people involved decide what it means.</p>
+<dl>
+<dt>Send and Receive</dt><dd>Describe the direction. Use Money In and Money Out for summaries and Sent or Received for individual activity rows.</dd>
+<dt>Amount, sender, recipient, and receiving address</dt><dd>Name the pieces a person needs to complete the action. Use Send to multiple people and Move all funds for those flows.</dd>
+<dt>Activity and transaction</dt><dd>Use Activity for the timeline. Use transaction when discussing the Bitcoin operation or linking to an explorer.</dd>
+<dt>Payment, gift, purchase, and donation</dt><dd>Use these when the context establishes the intent or a person has chosen it explicitly.</dd>
+</dl>
+<h2 id="experience-modes">Possible future experience modes</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Proposed experience modes"><table>
+<thead><tr><th scope="col">Mode</th><th scope="col">Experience</th></tr></thead>
+<tbody><tr><td>Basic</td><td>Send and Receive for everyday use.</td></tr>
+<tr><td>Giving</td><td>Give and receive gifts.</td></tr>
+<tr><td>Paying</td><td>Pay and request money in a commercial context.</td></tr>
+<tr><td>Saving</td><td>Set money aside or withdraw it.</td></tr>
+<tr><td>Gratitude</td><td>Express appreciation or recognition.</td></tr>
+<tr><td>Supporting</td><td>Support a person, project, or cause.</td></tr>
+<tr><td>New Game</td><td>Support Human Value Blocks.</td></tr></tbody></table></div>
+<h2 id="private-intent">Keep intent separate and private</h2>
+<p>A future vocabulary configuration could change the words and prompts while using the same transaction, storage, and authorization logic. Future notes and intent metadata would be optional, encrypted locally by default, and shared only by the person’s choice. Direction and the current mode are insufficient evidence of intent. Switching modes should leave past activity and Bitcoin transactions as they were.</p>
+<p>Basic currently derives activity from transaction data. The proposed modes and private intent fields are design work.</p>
+<snippet file="activity.js" symbol="summarizeActivity" />

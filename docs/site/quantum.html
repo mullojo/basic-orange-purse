@@ -1,0 +1,25 @@
+<h2 id="levels">The Orange Purse Q levels</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Orange Purse roadmap"><table>
+<thead><tr><th scope="col">Level</th><th scope="col">Design boundary</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><td>Q0</td><td>Classical public-key authorization.</td><td>Bitcoin spending and passkey signing still use classical primitives.</td></tr>
+<tr><td>Q1</td><td>Reduce public-key exposure under existing Bitcoin rules.</td><td>Basic Orange Purse on Testnet4.</td></tr>
+<tr><td>Q2</td><td>Independent signer and post-quantum protection around pairing and authorization.</td><td>Proposed Orange Purse and Satellite architecture. Bitcoin spending still follows classical consensus rules.</td></tr>
+<tr><td>Q3</td><td>Require post-quantum authorization at Bitcoin consensus, including fallback paths.</td><td>Experimental network research.</td></tr>
+</tbody></table></div>
+<p>These project levels describe architectural capabilities. NIST’s categories use a separate cryptographic comparison framework. The purse’s Q1 design assessment depends on the complete authorization and recovery paths and carries no independent certification.</p>
+<p><a href="https://mullojo.github.io/orange-purse/publications/posts/quantum-purse-plan/">Quantum Purse Plan</a> · <a href="https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-%28evaluation-criteria%29">NIST evaluation criteria</a></p>
+<h2 id="exposure">What Q1 does for a coin</h2>
+<p>A fresh P2WPKH output publishes a hash of the public key. When an input spends it, the witness publishes the key itself. Basic Orange Purse uses fresh receive and change addresses, groups coins controlled by the same key, rechecks inputs before signing, and records retirement before broadcast. Those policies reduce how much value stays under a revealed key. A late deposit can still arrive at a retired address.</p>
+<p>Bitcoin spending still relies on secp256k1 ECDSA. A sufficiently capable quantum computer would threaten that public-key system. Pending spends, off-chain disclosure, a compromised browser, and incomplete explorer data remain relevant boundaries. A hidden public key alone is insufficient for post-quantum authorization.</p>
+<p><a href="https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki">BIP 141</a> · <a href="https://www.rfc-editor.org/rfc/rfc9958.html">RFC 9958</a></p>
+<h2 id="scorecard">Subsystem scorecard</h2>
+<dl>
+<dt>Q1 · Exposure policy</dt><dd>Fresh addresses, whole-key coin selection, durable retirement, and verified previous outputs. Visibility relies on the observed chain data and can change between inspection and broadcast.</dd>
+<dt>Q1 · Recovery and migration</dt><dd>Encrypted portable recovery, address discovery, and optional transfer to fresh keys. One seed still controls Bitcoin authorization.</dd>
+<dt>Q0 · Signing and credential authentication</dt><dd>Bitcoin ECDSA and supported classical WebAuthn algorithms. The PRF-derived vault wrap is a separate boundary from credential authentication.</dd>
+<dt>Scoped symmetric protection</dt><dd>Authenticated vault encryption and key wrapping may carry into later designs. Device trust, passphrase entropy, and the weakest available unlock path still matter.</dd>
+<dt>Unknown · Network transport</dt><dd>The browser and provider negotiate HTTPS. This app does not establish or verify a post-quantum transport guarantee.</dd>
+</dl>
+<h2 id="next">Evidence for the next phases</h2>
+<p>Q2 needs demonstrated signer isolation, recoverability, and reviewed hybrid pairing and authorization. Q3 needs an experimental consensus rule that rejects spends missing post-quantum authorization on every spend path. Personal Satellites, Orange Node, and Orange Grid are future project directions. See the <a href="@docs/algorithms/">algorithm inventory</a> for the current boundaries.</p>

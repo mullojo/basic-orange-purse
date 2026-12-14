@@ -20,7 +20,7 @@ Testnet4 run is pending.
 
 
 For an interface smoke check, switch between Create and Restore, then use a
-disposable purse to check the balance, Receive QR and Copy, Single, Batch,
+disposable purse to check the balance, Receive QR and Copy, One recipient, Multiple recipients,
 and Sweep forms, and Backup. Check that switching send modes clears a pending
 review, and locking clears the visible receive address and review. Check these
 screens at a narrow viewport as well as desktop.
@@ -40,7 +40,7 @@ to find the monitored addresses, full scan, and optional transfer.
 For the receive watcher, reserve a fresh address and keep the purse open in
 the foreground. Fund it with test sats. Check that the receive screen shows
 the amount, status, and explorer link, then inspect the same transaction in
-Recent activity. Refresh after confirmation. Send a test payment with change
+Recent activity. Refresh after confirmation. Send test sats with change
 and check that it appears once, with the wallet's net debit including the fee.
 Also check that locking clears the visible activity and stops the watcher.
 

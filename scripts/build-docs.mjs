@@ -5,6 +5,7 @@ import { compile } from 'tailwindcss';
 import highlight from 'highlight.js/lib/core';
 import javascript from 'highlight.js/lib/languages/javascript';
 import bash from 'highlight.js/lib/languages/bash';
+import { buildVersion } from './build-version.mjs';
 
 highlight.registerLanguage('javascript', javascript);
 highlight.registerLanguage('bash', bash);
@@ -15,11 +16,17 @@ const out = new URL('_site/docs/', root);
 const repo = 'https://github.com/mullojo/basic-orange-purse';
 const revision = process.env.GITHUB_SHA ?? 'main';
 const pages = [
-  ['','Overview','How the purse works','Follow a Testnet4 payment from a fresh address to its spending witness. Then explore the code behind each step.'],
+  ['','Overview','How the purse works','Follow a Testnet4 transaction from a fresh address to its spending witness. Then explore the code behind each step.'],
+  ['design','Design for people','Design for people','An approachable purse for women, families, and people across ages and levels of technical experience.'],
+  ['language','The Language of Money','The Language of Money','The words we use when money moves, and how the purse can respect the meaning people give it.'],
+  ['features','Features & use cases','What you can do today','Try everyday money movements, recovery, and public-key inspection in the Testnet4 PWA.'],
   ['keys','Keys & vault','Keys, passkeys, and the vault','How the purse derives signing keys, encrypts its state, and unlocks locally.'],
   ['receive','Receive & activity','Receive, refresh, and track activity','From the first address reservation to a confirmed payment in the activity feed.'],
   ['send','Send & exposure','Send without leaving sibling coins behind','How the purse plans spends, validates inputs, and tracks public key exposure.'],
   ['recovery','Backup & recovery','Back up, restore, and resume','What the encrypted file preserves, what the chain can reconstruct, and when to use a full scan.'],
+  ['quantum','Quantum readiness','Quantum readiness and its limits','How Phase 1 reduces public-key exposure, where classical cryptography remains, and what future phases need to prove.'],
+  ['algorithms','Algorithms & ratings','Algorithms and Q assessments','A scoped inventory of cryptography, Bitcoin protocols, and purse policies.'],
+  ['glossary','Glossary','Purse glossary','Plain-language explanations of terms used in the app and source.'],
   ['deployment','Build & deployment','Build, test, and publish','How the wallet and guides reach GitHub Pages and how installed copies update.'],
   ['reference','Method reference','Core method reference','Find the entry point for each operation and follow it into the source.']
 ];
@@ -62,19 +69,38 @@ async function asset(extension, content) {
 }
 const [stylesheet, script] = await Promise.all([asset('css', style), asset('js', bundle.outputFiles[0].contents)]);
 
+const guidesBySlug = new Map(await Promise.all(pages.map(async ([slug]) =>
+  [slug, await readFile(new URL((slug || 'overview') + '.html', docs), 'utf8')])));
+const sectionsIn = source => [...source.matchAll(/<h2 id="([a-z0-9-]+)">([^<]+)<\/h2>/g)];
 for (const [index, [slug, , title, description]] of pages.entries()) {
   const base = slug ? '../' : './';
   const wallet = base + '../';
-  const source = await readFile(new URL((slug || 'overview') + '.html', docs), 'utf8');
+  const source = guidesBySlug.get(slug);
   const content = source.replaceAll(/<snippet file="([a-z.-]+)" symbol="(\w+)"\s*\/>/g,
     (_, file, symbol) => renderSnippet(file, symbol))
     .replaceAll(/<pre><code class="language-bash">([^]*?)<\/code><\/pre>/g, (_, code) =>
       `<figure class="snippet"><figcaption>Shell<span class="copy-snippet"></span></figcaption><pre tabindex="0"><code>${highlight.highlight(code.trim(), { language: 'bash' }).value}</code></pre></figure>`)
     .replaceAll('@docs/', base).replaceAll('@repo/', `${repo}/blob/${revision}/`);
   if (content.includes('<snippet')) throw new Error(`Invalid snippet on ${slug || 'overview'}`);
-  const headings = [...source.matchAll(/<h2 id="([a-z0-9-]+)">([^<]+)<\/h2>/g)];
-  const guides = pages.map(([path, label]) => `<li><a href="${urlFor(base, path)}"${path === slug ? ' aria-current="page"' : ''}>${escape(label)}</a></li>`).join('');
+  const headings = sectionsIn(source);
+  const guideGroups = [
+    ['Start here', pages.slice(0, 4)],
+    ['How it works', pages.slice(4, 8)],
+    ['Reference', pages.slice(8)]
+  ].map(([label, group]) => {
+    const items = group.map(([path, name]) =>
+      `<li><a href="${urlFor(base, path)}"${path === slug ? ' aria-current="page"' : ''}>${escape(name)}</a></li>`).join('');
+    return `<h2>${label}</h2><ul class="guides">${items}</ul>`;
+  }).join('');
   const sections = headings.map(([, id, label]) => `<li><a href="#${id}">${label}</a></li>`).join('');
+  const searchEntries = pages.flatMap(([path, label, heading, summary]) => {
+    const href = urlFor(base, path);
+    return [
+      { href, label, keywords: heading + ' ' + summary },
+      ...sectionsIn(guidesBySlug.get(path)).map(([, id, title]) =>
+        ({ href: href + '#' + id, label: title, keywords: label, guide: label }))
+    ];
+  });
   const neighbors = [pages[index - 1], pages[index + 1]];
   const links = neighbors.map((page, i) => page
     ? `<a href="${urlFor(base, page[0])}">${i ? '' : '← '}${escape(page[1])}${i ? ' →' : ''}</a>`
@@ -93,12 +119,13 @@ for (const [index, [slug, , title, description]] of pages.entries()) {
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="docs-header"><div class="header-inner flex flex-wrap items-center justify-between">
-<a class="brand" href="${base}"><img src="${wallet}assets/purse-192.png" alt="" width="34" height="34">Basic Orange Purse Docs</a>
-<nav class="header-links" aria-label="Project"><a href="${wallet}">Open Testnet4 purse ↗</a><a href="${repo}">GitHub ↗</a></nav>
+<a class="brand" href="${base}"><img src="${wallet}assets/purse-192.png" alt="" width="34" height="34"><span>Basic Orange Purse Docs<small>${escape(buildVersion)}</small></span></a>
+<nav class="header-links" aria-label="Project"><a href="${wallet}">Open Testnet4 purse ↗</a><a href="${repo}/tree/${escape(revision)}">Source${process.env.GITHUB_SHA ? " · " + escape(revision.slice(0, 7)) : ""} ↗</a></nav>
 </div></header>
 <div class="layout">
-<aside class="sidebar"><div id="docs-search"></div><nav aria-label="Guides"><h2>Guides</h2><ul class="guides">${guides}</ul></nav></aside>
+<aside class="sidebar"><div id="docs-search" data-index="${escape(JSON.stringify(searchEntries))}"></div><details class="guide-menu" open><summary>Browse documentation</summary><nav aria-label="Guides">${guideGroups}</nav></details></aside>
 <article id="main" tabindex="-1"><header><h1>${escape(title)}</h1><p>${escape(description)}</p></header>
+<details class="mobile-contents"><summary>On this page</summary><nav aria-label="Page sections"><ul>${sections}</ul></nav></details>
 ${content}
 <nav class="page-links" aria-label="Adjacent guides">${links}</nav></article>
 <nav class="contents" aria-label="On this page"><h2>On this page</h2><ul>${sections}</ul></nav>
