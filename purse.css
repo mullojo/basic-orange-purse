@@ -144,6 +144,15 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
     padding-top: calc(1.35rem + env(safe-area-inset-top));
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   }
+  .home-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-block: calc(1.35rem + env(safe-area-inset-top)) calc(1.35rem + env(safe-area-inset-bottom));
+  }
+  .home-shell .topbar { margin-top: auto; }
+  .home-shell footer { margin-bottom: auto; }
   .topbar { margin-bottom: .95rem; gap: .5rem; }
   .brand { flex: 1 1 10rem; min-width: 0; gap: .5rem; font-size: .94rem; line-height: 1.25; }
   .brand-icon { flex: 0 0 2rem; height: 2rem; border-radius: .65rem; }
