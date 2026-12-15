@@ -55,7 +55,7 @@ async function navigate(screen, sendMode = 'single') {
   if (ui.busy || !ui.open || (ui.restorePending && (screen === 'receive' || (screen === 'send' && sendMode !== 'sweep')))) return;
   clearPlan();
   if (ui.screen === 'backup' && screen !== 'backup') $('check-backup').reset();
-  if (ui.messageScreen === 'backup') status('');
+  if (ui.messageScreen === 'backup' || ui.messageScreen === 'activity') status('');
   ui.screen = screen;
   if (screen === 'send') {
     $('send').reset();
@@ -403,7 +403,8 @@ function watchReceive(entry) {
   watch.timer = setTimeout(poll, WATCH_INTERVAL);
 }
 
-async function refresh({ quiet = false } = {}) {
+async function refresh({ quiet = false, announce = false } = {}) {
+  if (!quiet) status('');
   snapshot = null;
   draw([]);
   try {
@@ -419,7 +420,7 @@ async function refresh({ quiet = false } = {}) {
     await loadActivity(snapshot);
     if (!quiet) {
       if (ui.activityError) status('Balance refreshed. Some activity could not be loaded.', 'info');
-      else status('Testnet4 view refreshed.', 'success');
+      else if (announce) status('Activity refreshed.', 'success', 'activity');
     }
   } catch (error) {
     snapshot = null;
@@ -553,7 +554,7 @@ $('copy').addEventListener('click', run(async () => {
   ui.addressCopied = true;
   status('Receive address copied.', 'success');
 }));
-$('refresh').addEventListener('click', run(async () => { clearPlan(); await refresh(); }));
+$('refresh').addEventListener('click', run(async () => { clearPlan(); await refresh({ announce: true }); }));
 $('lock').addEventListener('click', run(lock));
 $('cancel').addEventListener('click', run(clearPlan));
 $('send').addEventListener('input', clearPlan);

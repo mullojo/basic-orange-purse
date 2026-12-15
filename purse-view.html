@@ -8,7 +8,7 @@
   </header>
 
   <div class="card">
-    <p v-if="ui.message && ui.messageScreen !== 'backup'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">
+    <p v-if="ui.message && ui.messageScreen !== 'backup' && ui.messageScreen !== 'activity'" class="notice" :class="ui.messageTone" role="status" aria-live="polite">
       <CircleAlert v-if="ui.messageTone === 'error'" :size="18" aria-hidden="true" />
       <CircleCheck v-else-if="ui.messageTone === 'success'" :size="18" aria-hidden="true" />
       <Info v-else :size="18" aria-hidden="true" />
@@ -65,15 +65,9 @@
 
     <div v-show="ui.open">
       <section v-show="ui.screen === 'home'" aria-labelledby="balance-title">
-        <div v-if="ui.backupStatus === 'checked'" class="backup-corner">
-          <button type="button" class="backup-badge" :disabled="ui.busy" @click="navigate('backup')" aria-label="Backup checked. Manage backup.">
-            <ShieldCheck :size="16" aria-hidden="true" /> Backup checked
-          </button>
-        </div>
         <div class="balance">
           <p id="balance-title">Observed balance</p>
           <div class="amount">{{ ui.total === null ? '—' : fmt(ui.total) }} <small>sats</small></div>
-          <p>Testnet4 bitcoin</p>
         </div>
         <div v-if="!ui.restorePending" class="grid grid-cols-2 gap-3 sm:gap-4">
           <button id="home-receive" class="button dark action" @click="navigate('receive')"><ArrowDownLeft :size="22" aria-hidden="true" /> Receive</button>
@@ -110,11 +104,12 @@
           </div>
           <button class="button secondary" type="button" :disabled="ui.busy" @click="navigate('backup')">Manage backup</button>
         </section>
-        <section class="mt-8" aria-labelledby="activity-title">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <section class="home-activity" aria-labelledby="activity-title">
+          <div class="activity-heading">
             <h2 id="activity-title" class="section-title">Recent activity</h2>
             <button id="refresh" class="button text-button" :disabled="ui.busy"><RefreshCw :size="16" aria-hidden="true" /> Refresh</button>
           </div>
+          <p v-if="ui.message && ui.messageScreen === 'activity'" class="activity-feedback" role="status">{{ ui.message }}</p>
           <p v-if="ui.activityError" class="help mb-3">Some activity couldn’t be loaded. Refresh to try again.</p>
           <p v-else-if="!ui.activity.length" class="help">No activity yet.</p>
           <ul class="activity">
@@ -124,16 +119,32 @@
                   <ArrowDownLeft v-if="item.change > 0" :size="18" aria-hidden="true" />
                   <ArrowUpRight v-else :size="18" aria-hidden="true" />
                 </span>
-                <span><strong>{{ item.label }}</strong><small class="activity-status" :class="item.confirmed ? 'success' : 'info'"><CircleCheck v-if="item.confirmed" :size="13" aria-hidden="true" /><Info v-else :size="13" aria-hidden="true" />{{ item.confirmed ? 'Confirmed' : 'Pending' }}<template v-if="item.time"> · {{ dateLabel(item.time) }}</template></small></span>
+                <strong class="activity-label">{{ item.label }}</strong>
+                <small class="activity-meta">
+                  <span class="activity-status" :class="item.confirmed ? 'success' : 'info'">
+                    <CircleCheck v-if="item.confirmed" :size="13" aria-hidden="true" />
+                    <Info v-else :size="13" aria-hidden="true" />
+                    {{ item.confirmed ? 'Confirmed' : 'Pending' }}
+                  </span>
+                  <span v-if="item.time" class="activity-date">{{ dateLabel(item.time) }}</span>
+                </small>
                 <strong class="payment-amount">{{ item.change > 0 ? '+' : item.change < 0 ? '−' : '' }}{{ sats(Math.abs(item.change)) }}</strong>
-                <ExternalLink :size="14" aria-label="View on mempool.space (opens in a new tab)" />
+                <ExternalLink class="activity-explorer" :size="14" aria-label="View on mempool.space (opens in a new tab)" />
               </a>
             </li>
           </ul>
           <button v-if="ui.activity.length > ui.activityLimit" class="button text-button mt-3" @click="ui.activityLimit += 12">Show more activity</button>
         </section>
 
-        <div class="utility"><button class="button text-button" @click="navigate('backup')"><Download :size="18" aria-hidden="true" /> Backup</button><button class="button text-button" @click="navigate('security')"><ShieldCheck :size="18" aria-hidden="true" /> Security</button><button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button></div>
+        <div class="utility">
+          <button class="button text-button" :class="{ 'backup-verified': ui.backupStatus === 'checked' }" :disabled="ui.busy" @click="navigate('backup')" :aria-label="ui.backupStatus === 'checked' ? 'Backup checked. Manage backup.' : 'Backup'">
+            <ShieldCheck v-if="ui.backupStatus === 'checked'" :size="18" aria-hidden="true" />
+            <Download v-else :size="18" aria-hidden="true" />
+            {{ ui.backupStatus === 'checked' ? 'Backup checked' : 'Backup' }}
+          </button>
+          <button class="button text-button" :disabled="ui.busy" @click="navigate('security')"><ShieldCheck :size="18" aria-hidden="true" /> Security</button>
+          <button id="lock" class="button text-button" :disabled="ui.busy"><LockKeyhole :size="18" aria-hidden="true" /> Lock purse</button>
+        </div>
       </section>
 
       <section v-show="ui.screen === 'security'" aria-labelledby="security-title">
