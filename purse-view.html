@@ -1,4 +1,4 @@
-<main class="shell" :class="{ 'home-shell': ui.open && ui.screen === 'home' }">
+<main class="shell" :class="{ 'centered-shell': ui.open ? ui.screen === 'home' : ui.hasWallet }">
   <header class="topbar">
     <div class="brand">
       <span class="brand-icon"><Wallet :size="21" aria-hidden="true" /></span>
