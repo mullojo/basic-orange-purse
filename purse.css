@@ -123,8 +123,8 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
 .payment-row > .signal { grid-area: icon; }
 .activity-label { grid-area: label; overflow-wrap: anywhere; }
 .activity-explorer { grid-area: explorer; }
-.activity-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .55rem; color: var(--muted); }
-.activity-date { overflow-wrap: anywhere; }
+.activity-meta { grid-area: meta; display: grid; justify-items: start; gap: .16rem; color: var(--muted); line-height: 1.35; }
+.activity-date { display: block; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .payment-amount { grid-area: amount; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .receive-watch { display: grid; justify-items: center; gap: .35rem; text-align: center; }
 .receive-watch a, .help a { text-decoration: underline; text-underline-offset: .15em; }
@@ -133,7 +133,8 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
 .utility .backup-verified:hover { background: #dcefe6; }
 .feature-checked { color: #206048; background: #dcefe6; }
 .intro .backup-confirmation { color: #206048; max-width: 39ch; margin: 0; text-align: left; }
-.activity-status { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+.activity-status { display: inline-flex; align-items: center; gap: .25rem; font-weight: 650; white-space: nowrap; }
+.activity-status svg { flex-shrink: 0; }
 .activity-status.success { color: #206048; }
 .activity-status.info { color: #733314; }
 
