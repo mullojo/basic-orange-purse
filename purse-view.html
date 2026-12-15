@@ -120,15 +120,13 @@
                   <ArrowUpRight v-else :size="18" aria-hidden="true" />
                 </span>
                 <strong class="activity-label">{{ item.label }}</strong>
-                <small class="activity-meta">
-                  <span class="activity-status" :class="item.confirmed ? 'success' : 'info'">
-                    <CircleCheck v-if="item.confirmed" :size="13" aria-hidden="true" />
-                    <Info v-else :size="13" aria-hidden="true" />
-                    {{ item.confirmed ? 'Confirmed' : 'Pending' }}
-                  </span>
-                  <span v-if="item.time" class="activity-date">{{ dateLabel(item.time) }}</span>
-                </small>
+                <small v-if="item.time" class="activity-date">{{ dateLabel(item.time) }}</small>
                 <strong class="payment-amount">{{ item.change > 0 ? '+' : item.change < 0 ? '−' : '' }}{{ sats(Math.abs(item.change)) }}</strong>
+                <small class="activity-status" :class="item.confirmed ? 'success' : 'info'">
+                  <CircleCheck v-if="item.confirmed" :size="13" aria-hidden="true" />
+                  <Info v-else :size="13" aria-hidden="true" />
+                  {{ item.confirmed ? 'Confirmed' : 'Pending' }}
+                </small>
                 <ExternalLink class="activity-explorer" :size="14" aria-label="View on mempool.space (opens in a new tab)" />
               </a>
             </li>

@@ -116,15 +116,14 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
 .home-activity { margin-top: 2rem; }
 .activity-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .65rem; }
 .activity-feedback { color: #206048; font-size: .8rem; margin-bottom: .5rem; }
-.payment-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
-  grid-template-areas: "icon label amount explorer" "icon meta meta meta";
-  column-gap: .65rem; row-gap: .18rem; align-items: center; padding: .72rem; border-radius: .8rem; background: #f3f5f8; font-size: .87rem; }
+.payment-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(min-content, auto) auto;
+  grid-template-areas: "icon label amount explorer" "icon date status explorer";
+  column-gap: .65rem; row-gap: .22rem; align-items: start; padding: .8rem; border-radius: .8rem; background: #f3f5f8; font-size: .87rem; }
 .payment-row:hover { background: #e9edf3; }
-.payment-row > .signal { grid-area: icon; }
+.payment-row > .signal { grid-area: icon; align-self: center; }
 .activity-label { grid-area: label; overflow-wrap: anywhere; }
-.activity-explorer { grid-area: explorer; }
-.activity-meta { grid-area: meta; display: grid; justify-items: start; gap: .16rem; color: var(--muted); line-height: 1.35; }
-.activity-date { display: block; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.activity-explorer { grid-area: explorer; align-self: center; color: var(--muted); }
+.activity-date { grid-area: date; color: var(--muted); line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .payment-amount { grid-area: amount; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .receive-watch { display: grid; justify-items: center; gap: .35rem; text-align: center; }
 .receive-watch a, .help a { text-decoration: underline; text-underline-offset: .15em; }
@@ -133,7 +132,7 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
 .utility .backup-verified:hover { background: #dcefe6; }
 .feature-checked { color: #206048; background: #dcefe6; }
 .intro .backup-confirmation { color: #206048; max-width: 39ch; margin: 0; text-align: left; }
-.activity-status { display: inline-flex; align-items: center; gap: .25rem; font-weight: 650; white-space: nowrap; }
+.activity-status { grid-area: status; justify-self: end; display: inline-flex; align-items: center; gap: .25rem; font-weight: 650; line-height: 1.35; }
 .activity-status svg { flex-shrink: 0; }
 .activity-status.success { color: #206048; }
 .activity-status.info { color: #733314; }
@@ -141,22 +140,22 @@ footer a { display: inline-flex; align-items: center; gap: .35rem; text-decorati
 @media (max-width: 32rem) {
   .shell {
     width: auto;
-    margin-inline: max(.65rem, env(safe-area-inset-left)) max(.65rem, env(safe-area-inset-right));
-    padding-top: calc(.75rem + env(safe-area-inset-top));
+    margin-inline: max(.9rem, env(safe-area-inset-left)) max(.9rem, env(safe-area-inset-right));
+    padding-top: calc(1.35rem + env(safe-area-inset-top));
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   }
-  .topbar { margin-bottom: .65rem; gap: .5rem; }
+  .topbar { margin-bottom: .95rem; gap: .5rem; }
   .brand { flex: 1 1 10rem; min-width: 0; gap: .5rem; font-size: .94rem; line-height: 1.25; }
   .brand-icon { flex: 0 0 2rem; height: 2rem; border-radius: .65rem; }
   .network { padding: .35rem .55rem; font-size: .74rem; }
-  .card { padding: .9rem; }
+  .card { padding: 1.05rem; }
   .notice { margin-bottom: .75rem; }
-  .balance { padding: .4rem 0 .95rem; }
+  .balance { padding: clamp(1.75rem, 5.5vh, 3rem) 0 1.65rem; }
   .balance .amount { font-size: clamp(2rem, 9vw, 3rem); line-height: 1.15; margin-top: .25rem; }
-  .action { min-height: 3rem; padding-block: .65rem; }
-  .home-activity { margin-top: 1.35rem; }
+  .action { min-height: 3.35rem; padding-block: .75rem; }
+  .home-activity { margin-top: 1.75rem; }
   .activity-heading .button { min-height: 44px; padding: .5rem .65rem; }
-  .payment-row { padding: .62rem; column-gap: .45rem; }
+  .payment-row { padding: .72rem .62rem; column-gap: .45rem; }
   .utility { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-top: .9rem; padding-top: .75rem; }
   .utility .button { width: 100%; min-height: 44px; flex-direction: column; padding: .4rem .2rem; gap: .2rem; font-size: .75rem; line-height: 1.2; }
 }
