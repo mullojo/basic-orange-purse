@@ -1,4 +1,5 @@
 <h2 id="file">What the backup contains</h2>
+<p>See the backup check and restore review in the <a href="@docs/gallery/#recovery">mobile gallery</a>.</p>
 <p>The JSON export contains the purse profile, encrypted vault and passphrase recovery envelope. The passkey credential record stays in the local browser. The vault preserves the seed, address reservation counters and retirement records. Save the file and passphrase separately, where you can access both after losing a device.</p>
 <p><strong>Check a saved backup</strong> authenticates the file with the passphrase, verifies the purse identity and compares counters and retirement records. The backup screen distinguishes the last checked file from a download request and shows how many address records it captured, how many were retired and how many were added since. The green badge records successful verification. A newer export preserves recent local records.</p>
 <snippet file="wallet.js" symbol="restoreBackup" />

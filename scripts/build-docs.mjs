@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { compile } from 'tailwindcss';
 import highlight from 'highlight.js/lib/core';
@@ -20,6 +20,7 @@ const pages = [
   ['design','Design for people','Design for people','An approachable purse for women, families, and people across ages and levels of technical experience.'],
   ['language','The Language of Money','The Language of Money','The words we use when money moves, and how the purse can respect the meaning people give it.'],
   ['features','Features & use cases','What you can do today','Try everyday money movements, recovery, and public-key inspection in the Testnet4 PWA.'],
+  ['gallery','Mobile gallery','Basic Orange Purse on mobile','See the purse at an iPhone 14 viewport, from setup to confirmed Testnet4 activity and recovery.'],
   ['keys','Keys & vault','Keys, passkeys, and the vault','How the purse derives signing keys, encrypts its state, and unlocks locally.'],
   ['receive','Receive & activity','Receive, refresh, and track activity','From the first address reservation to a confirmed payment in the activity feed.'],
   ['send','Send & exposure','Send without leaving sibling coins behind','How the purse plans spends, validates inputs, and tracks public key exposure.'],
@@ -48,6 +49,7 @@ function renderSnippet(file, symbol) {
 }
 
 await mkdir(out, { recursive: true });
+await cp(new URL('docs/images/mobile/', root), new URL('images/mobile/', out), { recursive: true });
 const css = await compile(await readFile(new URL('style.css', docs), 'utf8'), {
   async loadStylesheet(id) {
     const file = new URL(import.meta.resolve(id + '/index.css'));
@@ -84,9 +86,9 @@ for (const [index, [slug, , title, description]] of pages.entries()) {
   if (content.includes('<snippet')) throw new Error(`Invalid snippet on ${slug || 'overview'}`);
   const headings = sectionsIn(source);
   const guideGroups = [
-    ['Start here', pages.slice(0, 4)],
-    ['How it works', pages.slice(4, 8)],
-    ['Reference', pages.slice(8)]
+    ['Start here', pages.slice(0, 5)],
+    ['How it works', pages.slice(5, 9)],
+    ['Reference', pages.slice(9)]
   ].map(([label, group]) => {
     const items = group.map(([path, name]) =>
       `<li><a href="${urlFor(base, path)}"${path === slug ? ' aria-current="page"' : ''}>${escape(name)}</a></li>`).join('');

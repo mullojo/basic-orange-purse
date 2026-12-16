@@ -26,7 +26,11 @@ source, and the method reference maps the core code.
 [Read the security model](docs/security-model.md) ·
 [Explore Purse Lab](https://mullojo.github.io/orange-purse/publications/)
 
-![Basic Orange Purse Testnet4 setup with Create purse and Restore backup options](docs/images/purse-setup.jpg)
+### [See the mobile screenshot gallery ↗](https://mullojo.github.io/basic-orange-purse/docs/gallery/)
+
+<a href="docs/images/mobile/01-create.png"><img src="docs/images/mobile/01-create.png" width="220" alt="Create a Testnet4 purse"></a>
+<a href="docs/images/mobile/10-confirmed-home.png"><img src="docs/images/mobile/10-confirmed-home.png" width="220" alt="Home showing 55,555 confirmed test sats"></a>
+<a href="docs/images/mobile/11-backup-checked.png"><img src="docs/images/mobile/11-backup-checked.png" width="220" alt="Encrypted backup successfully checked"></a>
 
 ## The two-deposit test
 
